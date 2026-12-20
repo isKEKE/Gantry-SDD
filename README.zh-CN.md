@@ -22,14 +22,33 @@
 - **语义理解、架构权衡与关键拍板**，留给人类与大模型；
 - **分支绑定、代码/方案 SHA256 指纹验鲜、多波次基线与安全回滚、真实命令/文件证据采集、交付收据生成**，全部下沉为**零第三方依赖、零 LLM Token 的确定性 Python 脚本**。
 
-```text
-     人类控制面 (Control Plane)          确定性工程壳 (0 LLM Tokens)           Agent 执行面 (Execution)
-┌──────────────────────────┐     ┌──────────────────────────────────┐     ┌──────────────────────────┐
-│ 默认严格只读的需求探索   │     │ sdd_stage.py   (0-Token 阶段编排)│     │ 显式调用的阶段 Skills    │
-│ plan-view.html 可视化评审│ ──▶ │ code_snapshot  (SHA256 防陈旧锁) │ ──▶ │ plans/0N-*.md 执行规格   │
-│ 显式审批与决策拍板       │ ◀── │ baseline.py    (b1..bN 安全回滚) │ ◀── │ 可选 $sdd-agents 委派    │
-│ 纯人话 Stage 完成汇报    │     │ sdd_trace.py   (原子事实账本)    │     │ 独立特性分支与单写者隔离 │
-└──────────────────────────┘     └──────────────────────────────────┘     └──────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph CP["人类控制面 · Control Plane"]
+        C1["默认严格只读的需求探索"]
+        C2["plan-view.html 可视化评审"]
+        C3["显式审批与决策拍板"]
+        C4["纯人话 Stage 完成汇报"]
+    end
+
+    subgraph SHELL["确定性工程壳 · 0 LLM Tokens"]
+        S1["sdd_stage.py · 阶段编排"]
+        S2["code_snapshot · SHA256 验鲜锁"]
+        S3["baseline.py · b1..bN 安全回滚"]
+        S4["sdd_trace.py · 原子事实账本"]
+    end
+
+    subgraph EXEC["Agent 执行面 · Execution"]
+        E1["显式调用的阶段 Skills"]
+        E2["plans/0N-*.md 执行规格"]
+        E3["可选 $sdd-agents 委派"]
+        E4["独立特性分支与单写者隔离"]
+    end
+
+    CP -- "审批放行" --> SHELL
+    SHELL -- "受控执行" --> EXEC
+    EXEC -- "改动与命令事实" --> SHELL
+    SHELL -- "证据与人话汇报" --> CP
 ```
 
 完整设计背景与取舍详见 [设计哲学 (docs/philosophy.md)](docs/philosophy.md)。

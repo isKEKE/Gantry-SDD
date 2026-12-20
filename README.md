@@ -22,14 +22,33 @@ Modern coding models have immense thrust, but two opposite failure modes keep sh
 - **Semantic design, trade-offs, and judgment** belong to humans and the model.
 - **State locks, SHA256 freshness verification, feature-branch baseline checkpoints, evidence harvesting, and delivery receipts** move down into **zero-dependency, zero-LLM-token Python scripts**.
 
-```text
-  Human Control Plane          Deterministic Engineering Shell         Agent Execution Plane
-┌───────────────────────┐     ┌────────────────────────────────┐     ┌───────────────────────┐
-│ Read-only discussion  │     │ sdd_stage.py  (0-token facts)  │     │ Explicit stage skills │
-│ plan-view.html review │ ──▶ │ code_snapshot (SHA256 guards)  │ ──▶ │ plans/0N-*.md specs   │
-│ Explicit approvals    │ ◀── │ baseline.py   (b1..bN rollback)│ ◀── │ Optional $sdd-agents  │
-│ Plain-language recaps │     │ sdd_trace.py  (atomic ledger)  │     │ Isolated worktrees    │
-└───────────────────────┘     └────────────────────────────────┘     └───────────────────────┘
+```mermaid
+flowchart LR
+    subgraph CP["Human Control Plane"]
+        C1["Read-only discovery"]
+        C2["plan-view.html visual review"]
+        C3["Explicit wave approvals"]
+        C4["Plain-language stage recaps"]
+    end
+
+    subgraph SHELL["Deterministic Engineering Shell · 0 LLM Tokens"]
+        S1["sdd_stage.py · stage plumbing"]
+        S2["code_snapshot · SHA256 freshness lock"]
+        S3["baseline.py · b1..bN safe rollback"]
+        S4["sdd_trace.py · atomic evidence ledger"]
+    end
+
+    subgraph EXEC["Agent Execution Plane"]
+        E1["Explicit stage skills"]
+        E2["plans/0N-*.md execution specs"]
+        E3["Optional $sdd-agents delegation"]
+        E4["Feature branch & single-writer isolation"]
+    end
+
+    CP -- "Approve" --> SHELL
+    SHELL -- "Gate & dispatch" --> EXEC
+    EXEC -- "Edits & command facts" --> SHELL
+    SHELL -- "Verified evidence" --> CP
 ```
 
 Read the full rationale in [Design Philosophy](docs/philosophy.md).

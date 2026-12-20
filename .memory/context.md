@@ -11,6 +11,8 @@ None
 
 ## Recent Activity
 
+2026-12-20 — direct: Replaced misaligned ASCII architecture boxes in `README.md` and `README.zh-CN.md` with GitHub-native Mermaid `flowchart LR` diagrams; .sdd/direct/2026-12-20-readme-mermaid-diagram.md
+
 2026-12-20 — direct: Prepared Gantry-SDD for public MIT open-source release on GitHub: removed tracked `.codex/.env`, decoupled `sdd_sync.py` defaults to GitHub with `$SDD_SYNC_SOURCE`/`$SDD_SYNC_FALLBACK_URL`/`$SDD_SYNC_LOCAL_PATH` and `~/.config/sdd-sync/config.json` overrides, added `LICENSE`, rewrote bilingual `README.md` / `README.zh-CN.md`, and created `docs/` (`philosophy.md`, `workflow.md`, `harnesses.md`, `sync-and-upgrade.md`); `LICENSE`, `README.md`, `README.zh-CN.md`, `docs/*`, `AGENTS.md`, `.gitignore`, `.agents/scripts/sdd_sync.py`, `tests/test_sdd_checks.py`.
 
 2026-12-20 — direct: Added unified deterministic stage CLI (`.agents/scripts/sdd_stage.py` for `plan-init`, `plan-render`, `verify-prep`, `verify-finalize`, `deliver-prep`), slimmed `verify.md` (machine-managed header/facts + mandatory anti-omission G1 checklist), replaced hand-authored `delivery.md` with 0-token auto-generated receipts, stripped redundant Implementation backfills and mid-run `.memory/` rewrites, and added repo-scoped Stage Completion Human Output Contract (preserving full depth during exploration/clarification); `.agents/scripts/sdd_stage.py`, `.agents/scripts/sdd_sync.py`, `.codex/hooks/check_iteration_delivery.py`, `.agents/skills/**`, `AGENTS.md`, `README.md`, `.github/copilot-instructions.md`, `tests/test_sdd_checks.py`.
@@ -25,7 +27,5 @@ None
 
 2026-12-09 — direct: Redesigned `sdd-agents` around Worker + fresh-context Verifier + `$sdd-agents $sdd-run` loops (retired Delivery agent, allowed transparent read-only exploration outside `sdd-agents`), replaced copy-paste envelopes with thin Pointer+Delta briefs (`worker-brief.md`, `verifier-brief.md`), unlocked within-Plan parallel Tasks via Single-Writer + isolated/shared workspace + Integration Gate, and aligned with SDD v2 feature-branch/Active Wave/`Baselined (bN)` guards; `.agents/skills/sdd-agents/`, `AGENTS.md`, `sdd-run`, `sdd-plan`, `sdd-memory`, `sdd-verify`, `README.md`, `tests/`.
 
-2026-12-08 — direct: Finalized SDD v2 upgrade on `main`: feature-branch binding, verified multi-Baseline checkpoints & safe rollback (`sdd-baseline`, `baseline.py`), Delivery branch guard, two-layer Human Review Brief / Agent Execution Spec Plan templates, and frozen offline 1080p/2K/4K Light/Dark Plan Review template (`assets/plan-view-template.html`, `plan-view-schema.json`, `render_plan_view.py`) featuring container-aware C4 architecture diagrams, unified IDE code outline, Task-bound checks, and evidence Lightbox.
-
 ## Next Action
-None (Gantry-SDD v2.3.0 open-source release ready on `main`).
+None
