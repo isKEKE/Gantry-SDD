@@ -8,7 +8,7 @@
 
 <br />
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-0ea5e9?style=flat-square&labelColor=0f172a)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-dc2626?style=flat-square&labelColor=0f172a)](LICENSE)
 [![Python 3.10+ Stdlib](https://img.shields.io/badge/Python-3.10%2B%20Stdlib%20Only-38bdf8?style=flat-square&labelColor=0f172a)](docs/sync-and-upgrade.md)
 [![0-Token Stage Gates](https://img.shields.io/badge/Stage%20Gates-0%20LLM%20Tokens-10b981?style=flat-square&labelColor=0f172a)](#architecture)
 [![Harnesses](https://img.shields.io/badge/Harnesses-AGY%20%7C%20Codex%20%7C%20Pi%20%7C%20Copilot-818cf8?style=flat-square&labelColor=0f172a)](#supported-harnesses)
@@ -217,4 +217,4 @@ node tests/check_pi_compat.mjs <path-to-installed-pi-coding-agent>
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) (source-available: MIT-style terms for everyone except Anthropic, PBC).

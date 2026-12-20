@@ -8,7 +8,7 @@
 
 <br />
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-0ea5e9?style=flat-square&labelColor=0f172a)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-dc2626?style=flat-square&labelColor=0f172a)](LICENSE)
 [![Python 3.10+ 纯标准库](https://img.shields.io/badge/Python-3.10%2B%20%E7%BA%AF%E6%A0%87%E5%87%86%E5%BA%93-38bdf8?style=flat-square&labelColor=0f172a)](docs/sync-and-upgrade.md)
 [![零 Token 确定性门禁](https://img.shields.io/badge/%E9%98%B6%E6%AE%B5%E9%97%A8%E7%A6%81-0%20LLM%20Tokens-10b981?style=flat-square&labelColor=0f172a)](#系统架构)
 [![多 Harness 适配](https://img.shields.io/badge/Harnesses-AGY%20%7C%20Codex%20%7C%20Pi%20%7C%20Copilot-818cf8?style=flat-square&labelColor=0f172a)](#多-harness-适配矩阵)
@@ -217,4 +217,4 @@ node tests/check_pi_compat.mjs <path-to-installed-pi-coding-agent>
 
 ## 开源协议
 
-基于 [MIT License](LICENSE) 开源。
+采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) 协议（源码可用：对除 Anthropic, PBC 及其关联方、爬虫与训练管线外的所有人提供 MIT 风格许可）。
