@@ -1,0 +1,6 @@
+interface:
+  display_name: "SDD Run"
+  short_description: "Continuously run Implementation, Verify, and in-scope repair for an approved SDD Iteration"
+  default_prompt: "Use $sdd-run to implement, verify, and repair the approved Iteration I name until verification passes or a genuine stop condition is met."
+policy:
+  allow_implicit_invocation: false

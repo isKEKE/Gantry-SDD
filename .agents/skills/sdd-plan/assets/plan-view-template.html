@@ -1,0 +1,2544 @@
+<!DOCTYPE html>
+<!--
+  SDD Plan Review Workbench — Frozen Visual Template
+  ==================================================
+  DO NOT hand-author or regenerate HTML/CSS/JS when creating or revising Plans.
+  Agents only fill structured content via:
+    1. Markdown Plans (SSOT): python .agents/skills/sdd-plan/scripts/render_plan_view.py <Iteration>
+    2. Structured JSON fill : python .agents/skills/sdd-plan/scripts/render_plan_view.py --from-json <data.json> --out <path.html>
+  Schema: .agents/skills/sdd-plan/assets/plan-view-schema.json
+  Offline invariant: zero external CDN requests; 1080p/2K/4K adaptive; Light & Dark themes.
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SDD Plan Review — __TITLE__</title>
+<style>
+  /* ================= Theme Tokens (Namespaced to avoid IDE/host collisions) ================= */
+  :root,
+  html[data-theme="light"] {
+    color-scheme: light;
+    --sdd-rail-w: 244px;
+    --sdd-bg: #f8f9fb;
+    --sdd-sidebar: #f2f3f6;
+    --sdd-surface: #ffffff;
+    --sdd-surface-subtle: #f5f6f9;
+    --sdd-surface-hover: #eceff4;
+    --sdd-line: rgba(15, 23, 42, 0.085);
+    --sdd-line-strong: rgba(15, 23, 42, 0.16);
+    --sdd-ink: #0f172a;
+    --sdd-ink-2: #334155;
+    --sdd-muted: #64748b;
+    --sdd-accent: #2563eb;
+    --sdd-accent-bg: rgba(37, 99, 235, 0.09);
+    --sdd-accent-border: rgba(37, 99, 235, 0.36);
+    --sdd-ok: #15803d;
+    --sdd-ok-bg: rgba(21, 128, 61, 0.10);
+    --sdd-warn: #b45309;
+    --sdd-warn-bg: rgba(180, 83, 9, 0.11);
+    --sdd-err: #b91c1c;
+    --sdd-err-bg: rgba(185, 28, 28, 0.10);
+    --sdd-syn-class: #7c3aed;
+    --sdd-syn-fn: #2563eb;
+    --sdd-syn-var: #0f766e;
+    --sdd-syn-ui: #c2410c;
+    --sdd-syn-route: #15803d;
+    --sdd-code-bg: #eef1f6;
+    --sdd-code-ink: #1e293b;
+    --sdd-code-line: rgba(15, 23, 42, 0.08);
+    --sdd-svg-node-bg: #ffffff;
+    --sdd-svg-node-stroke: rgba(15, 23, 42, 0.14);
+    --sdd-diag-canvas: #f5f7fa;
+    --sdd-diag-zone-bg: rgba(255, 255, 255, 0.72);
+    --sdd-diag-zone-line: rgba(15, 23, 42, 0.09);
+    --sdd-diag-sys-bg: rgba(37, 99, 235, 0.038);
+    --sdd-diag-sys-line: rgba(37, 99, 235, 0.22);
+    --sdd-diag-ext-bg: rgba(15, 23, 42, 0.022);
+    --sdd-diag-ext-line: rgba(15, 23, 42, 0.17);
+    --sdd-diag-cli-bg: rgba(217, 119, 6, 0.036);
+    --sdd-diag-cli-line: rgba(217, 119, 6, 0.25);
+    --sdd-grid-dot: rgba(15, 23, 42, 0.095);
+    --sdd-diag-edge: rgba(100, 116, 139, 0.62);
+    --sdd-diag-port: #94a3b8;
+    --sdd-role-source: #0284c7;
+    --sdd-role-source-bg: rgba(2, 132, 199, 0.11);
+    --sdd-role-api: #2563eb;
+    --sdd-role-api-bg: rgba(37, 99, 235, 0.11);
+    --sdd-role-core: #7c3aed;
+    --sdd-role-core-bg: rgba(124, 58, 237, 0.11);
+    --sdd-role-state: #059669;
+    --sdd-role-state-bg: rgba(5, 150, 105, 0.11);
+    --sdd-role-ui: #d97706;
+    --sdd-role-ui-bg: rgba(217, 119, 6, 0.12);
+    --sdd-role-plan: #4f46e5;
+    --sdd-role-plan-bg: rgba(79, 70, 229, 0.11);
+    --sdd-modal-bg: rgba(246, 248, 252, 0.96);
+    --sdd-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.045);
+    --sdd-shadow-hover: 0 4px 14px rgba(15, 23, 42, 0.08);
+    --sdd-scroll-thumb: rgba(15, 23, 42, 0.16);
+    --sdd-scroll-thumb-hover: rgba(15, 23, 42, 0.28);
+    --sdd-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sdd-sans: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --sdd-bg: #0b0e14;
+    --sdd-sidebar: #0f131c;
+    --sdd-surface: #141a26;
+    --sdd-surface-subtle: #192131;
+    --sdd-surface-hover: #212b3f;
+    --sdd-line: rgba(226, 232, 240, 0.085);
+    --sdd-line-strong: rgba(226, 232, 240, 0.17);
+    --sdd-ink: #edf2f9;
+    --sdd-ink-2: #cbd5e1;
+    --sdd-muted: #8a99b2;
+    --sdd-accent: #60a5fa;
+    --sdd-accent-bg: rgba(96, 165, 250, 0.15);
+    --sdd-accent-border: rgba(96, 165, 250, 0.44);
+    --sdd-ok: #4ade80;
+    --sdd-ok-bg: rgba(74, 222, 128, 0.14);
+    --sdd-warn: #fbbf24;
+    --sdd-warn-bg: rgba(251, 191, 36, 0.15);
+    --sdd-err: #f87171;
+    --sdd-err-bg: rgba(248, 113, 113, 0.15);
+    --sdd-syn-class: #c084fc;
+    --sdd-syn-fn: #60a5fa;
+    --sdd-syn-var: #2dd4bf;
+    --sdd-syn-ui: #fb923c;
+    --sdd-syn-route: #4ade80;
+    --sdd-code-bg: rgba(148, 163, 184, 0.13);
+    --sdd-code-ink: #e2e8f0;
+    --sdd-code-line: rgba(148, 163, 184, 0.18);
+    --sdd-svg-node-bg: #161e2e;
+    --sdd-svg-node-stroke: rgba(148, 163, 184, 0.24);
+    --sdd-diag-canvas: #0c1018;
+    --sdd-diag-zone-bg: rgba(20, 26, 38, 0.62);
+    --sdd-diag-zone-line: rgba(148, 163, 184, 0.13);
+    --sdd-diag-sys-bg: rgba(59, 130, 246, 0.055);
+    --sdd-diag-sys-line: rgba(96, 165, 250, 0.28);
+    --sdd-diag-ext-bg: rgba(148, 163, 184, 0.038);
+    --sdd-diag-ext-line: rgba(148, 163, 184, 0.22);
+    --sdd-diag-cli-bg: rgba(251, 191, 36, 0.048);
+    --sdd-diag-cli-line: rgba(251, 191, 36, 0.26);
+    --sdd-grid-dot: rgba(148, 163, 184, 0.12);
+    --sdd-diag-edge: rgba(148, 163, 184, 0.54);
+    --sdd-diag-port: #64748b;
+    --sdd-role-source: #38bdf8;
+    --sdd-role-source-bg: rgba(56, 189, 248, 0.14);
+    --sdd-role-api: #60a5fa;
+    --sdd-role-api-bg: rgba(96, 165, 250, 0.15);
+    --sdd-role-core: #a78bfa;
+    --sdd-role-core-bg: rgba(167, 139, 250, 0.15);
+    --sdd-role-state: #34d399;
+    --sdd-role-state-bg: rgba(52, 211, 153, 0.14);
+    --sdd-role-ui: #fbbf24;
+    --sdd-role-ui-bg: rgba(251, 191, 36, 0.15);
+    --sdd-role-plan: #818cf8;
+    --sdd-role-plan-bg: rgba(129, 140, 248, 0.15);
+    --sdd-modal-bg: rgba(9, 12, 18, 0.96);
+    --sdd-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    --sdd-shadow-hover: 0 6px 20px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --sdd-scroll-thumb: rgba(148, 163, 184, 0.22);
+    --sdd-scroll-thumb-hover: rgba(148, 163, 184, 0.38);
+  }
+
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--sdd-scroll-thumb) transparent; }
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--sdd-scroll-thumb); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--sdd-scroll-thumb-hover); }
+
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: var(--sdd-sans);
+    background: var(--sdd-bg);
+    color: var(--sdd-ink);
+    font-size: 14px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  code {
+    font-family: var(--sdd-mono);
+    font-size: 12px;
+    background: var(--sdd-code-bg);
+    border: 1px solid var(--sdd-code-line);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--sdd-code-ink);
+  }
+  button { font-family: inherit; }
+  .ico { width: 14px; height: 14px; flex-shrink: 0; display: inline-block; vertical-align: -2px; }
+  .ico-sm { width: 12.5px; height: 12.5px; flex-shrink: 0; display: inline-block; vertical-align: -2px; }
+
+  /* ================= Adaptive 1080p / 2K / 4K Widescreen Shell ================= */
+  .rail {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: var(--sdd-rail-w);
+    background: var(--sdd-sidebar);
+    border-right: 1px solid var(--sdd-line);
+    padding: 18px 13px;
+    overflow-y: auto;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .canvas {
+    margin-left: var(--sdd-rail-w);
+    width: calc(100% - var(--sdd-rail-w));
+    padding: 28px clamp(24px, 3vw, 56px) 76px;
+  }
+  .canvas-inner {
+    width: 100%;
+    max-width: 1480px;
+    margin: 0 auto;
+  }
+  @media (min-width: 1800px) {
+    :root, html[data-theme="light"], html[data-theme="dark"] { --sdd-rail-w: 262px; }
+    .canvas-inner { max-width: 1760px; }
+  }
+  @media (min-width: 2200px) {
+    body { font-size: 14.5px; }
+    .canvas-inner { max-width: 1960px; }
+  }
+  @media (min-width: 3000px) {
+    :root, html[data-theme="light"], html[data-theme="dark"] { --sdd-rail-w: 292px; }
+    body { font-size: 15.5px; }
+    .canvas-inner { max-width: 2360px; }
+  }
+  @media (max-width: 860px) {
+    .rail { position: static; width: auto; height: auto; border-right: none; border-bottom: 1px solid var(--sdd-line); }
+    .canvas { margin-left: 0; width: 100%; padding: 20px 16px 56px; }
+  }
+
+  .rail-head { padding: 0 7px 12px; border-bottom: 1px solid var(--sdd-line); }
+  .iter-name { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; word-break: break-word; color: var(--sdd-ink); }
+  .status-line { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 11.5px; color: var(--sdd-muted); flex-wrap: wrap; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot-ok { background: var(--sdd-ok); }
+  .dot-warn { background: var(--sdd-warn); }
+  .dot-err { background: var(--sdd-err); }
+  .dot-acc { background: var(--sdd-accent); }
+
+  .rail-lbl { font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--sdd-muted); padding: 0 8px 6px; display: flex; align-items: center; gap: 5px; }
+  .nav-item {
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--sdd-ink-2);
+    padding: 7px 9px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: background 110ms ease, color 110ms ease, border-color 110ms ease;
+  }
+  .nav-item:hover { background: var(--sdd-surface-hover); color: var(--sdd-ink); }
+  .nav-item.active { background: var(--sdd-surface); color: var(--sdd-ink); font-weight: 600; border-color: var(--sdd-line); box-shadow: var(--sdd-shadow-sm); }
+  .nav-left { display: inline-flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-id { font-family: var(--sdd-mono); font-size: 11.5px; color: var(--sdd-accent); font-weight: 700; flex-shrink: 0; }
+  .nav-cnt { font-family: var(--sdd-mono); font-size: 11px; color: var(--sdd-muted); flex-shrink: 0; }
+
+  .bl-track { padding: 2px 8px; font-size: 12px; color: var(--sdd-muted); }
+  .bl-step { position: relative; padding: 0 0 9px 15px; border-left: 1px solid var(--sdd-line-strong); }
+  .bl-step:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .bl-step::before { content: ""; position: absolute; left: -4px; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--sdd-line-strong); }
+  .bl-step.done::before { background: var(--sdd-ok); }
+  .bl-step.now::before { background: var(--sdd-accent); box-shadow: 0 0 0 3px var(--sdd-accent-bg); }
+  .bl-step .bl-t { color: var(--sdd-ink-2); font-weight: 600; font-size: 12px; }
+
+  .rail-foot { padding-top: 12px; border-top: 1px solid var(--sdd-line); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .rail-btn {
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--sdd-muted);
+    font-size: 12px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 110ms ease, color 110ms ease;
+    white-space: nowrap;
+  }
+  .rail-btn:hover { background: var(--sdd-surface-hover); color: var(--sdd-ink); }
+  .rail-btn.active { background: var(--sdd-surface); color: var(--sdd-ink); border-color: var(--sdd-line); font-weight: 600; }
+
+  /* Compact Icon-Only Theme Switcher */
+  .theme-switch {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 7px;
+    background: var(--sdd-surface-subtle);
+    border: 1px solid var(--sdd-line);
+    flex-shrink: 0;
+  }
+  .theme-opt {
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--sdd-muted);
+    width: 28px;
+    height: 26px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+  .theme-opt:hover { color: var(--sdd-ink); }
+  .theme-opt.active { background: var(--sdd-surface); color: var(--sdd-ink); border-color: var(--sdd-line); box-shadow: var(--sdd-shadow-sm); }
+  .theme-opt svg { width: 13.5px; height: 13.5px; }
+
+  .crumb { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 12.5px; color: var(--sdd-muted); flex-wrap: wrap; }
+  .crumb-link { cursor: pointer; background: none; border: none; color: var(--sdd-accent); font-size: 12.5px; padding: 0; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
+  .crumb-link:hover { text-decoration: underline; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .page-title { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; color: var(--sdd-ink); }
+  .meta-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  .meta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--sdd-surface);
+    border: 1px solid var(--sdd-line);
+    font-size: 12px;
+    color: var(--sdd-muted);
+    font-family: var(--sdd-mono);
+  }
+  .meta-pill strong { color: var(--sdd-ink); font-weight: 600; }
+
+  .sec { margin-top: 26px; }
+  .sec-kicker { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sec-kicker h2 { margin: 0; font-size: 11.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--sdd-muted); display: flex; align-items: center; gap: 7px; }
+  .sec-num { font-family: var(--sdd-mono); color: var(--sdd-accent); font-size: 11.5px; }
+
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 5px; font-size: 11.5px; font-weight: 600; line-height: 1.4; }
+  .chip-ok { color: var(--sdd-ok); background: var(--sdd-ok-bg); }
+  .chip-warn { color: var(--sdd-warn); background: var(--sdd-warn-bg); }
+  .chip-err { color: var(--sdd-err); background: var(--sdd-err-bg); }
+  .chip-acc { color: var(--sdd-accent); background: var(--sdd-accent-bg); }
+  .chip-neu { color: var(--sdd-muted); background: var(--sdd-surface-subtle); }
+
+  .narrative { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .narrative { grid-template-columns: 1fr; } }
+  .nar-card { background: var(--sdd-surface); border: 1px solid var(--sdd-line); border-radius: 11px; padding: 15px 18px; box-shadow: var(--sdd-shadow-sm); }
+  .nar-card.full { grid-column: 1 / -1; }
+  .nar-label { font-size: 11.5px; font-weight: 700; color: var(--sdd-accent); letter-spacing: 0.03em; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .nar-body { font-size: 14px; color: var(--sdd-ink); line-height: 1.64; }
+  .req-mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; margin-top: 8px; }
+  .req-pill { padding: 8px 10px; border-radius: 8px; background: var(--sdd-surface-subtle); border: 1px solid var(--sdd-line); font-size: 12.5px; line-height: 1.45; color: var(--sdd-ink); }
+
+  .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .plan-card {
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    background: var(--sdd-surface);
+    border: 1px solid var(--sdd-line);
+    border-radius: 11px;
+    padding: 15px 17px;
+    box-shadow: var(--sdd-shadow-sm);
+    transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .plan-card:hover { border-color: var(--sdd-accent-border); transform: translateY(-1px); box-shadow: var(--sdd-shadow-hover); }
+  .plan-card-title { font-size: 15px; font-weight: 700; color: var(--sdd-ink); margin: 8px 0 5px; }
+  .plan-card-desc { font-size: 12.5px; color: var(--sdd-muted); line-height: 1.55; margin: 0; }
+  .plan-card-foot { margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--sdd-line); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--sdd-muted); font-family: var(--sdd-mono); }
+  .enter-arrow { color: var(--sdd-accent); display: inline-flex; align-items: center; }
+
+  .card { background: var(--sdd-surface); border: 1px solid var(--sdd-line); border-radius: 11px; padding: 15px 18px; box-shadow: var(--sdd-shadow-sm); }
+
+  /* Unified IDE Tree + Inline Symbol Outline */
+  .code-outline { background: var(--sdd-surface); border: 1px solid var(--sdd-line); border-radius: 11px; overflow: hidden; box-shadow: var(--sdd-shadow-sm); }
+  .co-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 15px; background: var(--sdd-surface-subtle); border-bottom: 1px solid var(--sdd-line); font-size: 12px; color: var(--sdd-muted); flex-wrap: wrap; }
+  .co-flags { display: inline-flex; align-items: center; gap: 10px; font-family: var(--sdd-mono); font-size: 11.5px; }
+  .co-toggle { display: inline-flex; gap: 3px; padding: 2px; border-radius: 7px; background: var(--sdd-bg); border: 1px solid var(--sdd-line); }
+  .co-toggle button { cursor: pointer; border: 1px solid transparent; background: transparent; color: var(--sdd-muted); padding: 2px 9px; border-radius: 5px; font-size: 11.5px; font-weight: 500; }
+  .co-toggle button:hover { color: var(--sdd-ink); }
+  .co-toggle button.active { background: var(--sdd-surface); color: var(--sdd-ink); font-weight: 600; border-color: var(--sdd-line); box-shadow: var(--sdd-shadow-sm); }
+  .co-body { padding: 10px 18px 14px; }
+  .co-dir { margin-top: 12px; }
+  .co-dir:first-child { margin-top: 2px; }
+  .co-dir-name { font-family: var(--sdd-mono); font-size: 12px; font-weight: 600; color: var(--sdd-muted); margin-bottom: 4px; }
+  .co-dir-items { border-left: 1px solid var(--sdd-line-strong); margin-left: 6px; padding-left: 14px; }
+  .co-file { padding: 5px 0; }
+  .co-file-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .git-flag { font-family: var(--sdd-mono); font-size: 11px; font-weight: 700; width: 14px; display: inline-block; text-align: center; }
+  .flag-NEW { color: var(--sdd-ok); }
+  .flag-MOD { color: var(--sdd-accent); }
+  .flag-DEL { color: var(--sdd-err); }
+  .co-fname { font-family: var(--sdd-mono); font-size: 13px; font-weight: 600; color: var(--sdd-ink); }
+  .co-fname.muted-file { font-weight: 500; color: var(--sdd-muted); }
+  .co-frole { font-size: 12px; color: var(--sdd-muted); }
+  .co-syms { border-left: 1px solid var(--sdd-line); margin: 4px 0 2px 7px; padding-left: 14px; display: flex; flex-direction: column; gap: 3px; }
+  .co-sym-line { font-size: 12.5px; line-height: 1.55; color: var(--sdd-ink-2); }
+  .co-kind { font-family: var(--sdd-mono); font-size: 11px; font-weight: 700; margin-right: 5px; }
+  .kind-class { color: var(--sdd-syn-class); }
+  .kind-fn { color: var(--sdd-syn-fn); }
+  .kind-var { color: var(--sdd-syn-var); }
+  .kind-ui { color: var(--sdd-syn-ui); }
+  .kind-route { color: var(--sdd-syn-route); }
+  .co-sym-name { font-family: var(--sdd-mono); font-size: 12.5px; font-weight: 600; color: var(--sdd-ink); }
+  .co-sym-sep { color: var(--sdd-muted); margin: 0 6px; }
+  .co-sym-desc { color: var(--sdd-muted); }
+
+  /* Task-Bound Verification (Adaptive 2-col on 1080p/2K/4K) */
+  .task-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); gap: 14px; }
+  .task-card { background: var(--sdd-surface); border: 1px solid var(--sdd-line); border-radius: 11px; padding: 15px 17px; box-shadow: var(--sdd-shadow-sm); display: flex; flex-direction: column; }
+  .task-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .task-title { font-size: 14.5px; font-weight: 700; color: var(--sdd-ink); display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .task-obj { font-size: 13px; color: var(--sdd-muted); margin: 6px 0 0; }
+  .chk-box { margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--sdd-line); display: flex; flex-direction: column; gap: 7px; }
+  .chk-row { display: flex; align-items: flex-start; gap: 7px; padding: 8px 10px; border-radius: 8px; background: var(--sdd-surface-subtle); border: 1px solid var(--sdd-line); font-size: 12.5px; flex-wrap: wrap; }
+  .chk-main { flex: 1; min-width: 190px; color: var(--sdd-ink); }
+  .chk-ev { color: var(--sdd-muted); font-size: 12px; margin-top: 2px; }
+
+  /* Evidence Thumbnail Strip & Lightbox */
+  .ev-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: 10px; margin-top: 10px; }
+  .ev-thumb {
+    cursor: pointer;
+    border: 1px solid var(--sdd-line);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--sdd-surface-subtle);
+    transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+    text-align: left;
+    padding: 0;
+  }
+  .ev-thumb:hover { border-color: var(--sdd-accent-border); transform: translateY(-1px); box-shadow: var(--sdd-shadow-hover); }
+  .ev-thumb img { width: 100%; height: 86px; object-fit: cover; display: block; background: var(--sdd-bg); }
+  .ev-cap { padding: 5px 7px; font-family: var(--sdd-mono); font-size: 11px; color: var(--sdd-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .lightbox { position: fixed; inset: 0; background: rgba(7, 10, 16, 0.88); backdrop-filter: blur(8px); z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
+  .lightbox.open { display: flex; }
+  .lb-img-wrap { max-width: min(92vw, 1400px); max-height: 80vh; display: flex; align-items: center; justify-content: center; }
+  .lb-img-wrap img { max-width: 100%; max-height: 80vh; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65); object-fit: contain; }
+  .lb-bar { margin-top: 14px; display: flex; align-items: center; gap: 12px; color: #e2e8f0; font-size: 13px; flex-wrap: wrap; justify-content: center; }
+  .lb-btn { cursor: pointer; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.09); color: #f8fafc; padding: 6px 12px; border-radius: 7px; font-size: 12.5px; display: inline-flex; align-items: center; gap: 5px; transition: background 120ms ease; }
+  .lb-btn:hover { background: rgba(255,255,255,0.2); }
+
+  .acc-group { background: var(--sdd-surface); border: 1px solid var(--sdd-line); border-radius: 11px; overflow: hidden; box-shadow: var(--sdd-shadow-sm); }
+  .acc-item { border-bottom: 1px solid var(--sdd-line); }
+  .acc-item:last-child { border-bottom: none; }
+  .acc-item summary { cursor: pointer; list-style: none; padding: 11px 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--sdd-ink); transition: background 110ms ease; }
+  .acc-item summary::-webkit-details-marker { display: none; }
+  .acc-item summary:hover { background: var(--sdd-surface-hover); }
+  .acc-body { padding: 10px 15px 13px; font-size: 12.5px; color: var(--sdd-ink-2); border-top: 1px solid var(--sdd-line); background: var(--sdd-surface-subtle); }
+
+  .scope-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 720px) { .scope-grid { grid-template-columns: 1fr; } }
+  .scope-list { margin: 8px 0 0; padding-left: 16px; font-size: 13px; color: var(--sdd-ink-2); }
+  .scope-list li { margin: 5px 0; }
+
+  /* ================= Interactive Architecture Diagram Card & Pan/Zoom Modal ================= */
+  .flow-card {
+    background: var(--sdd-surface);
+    border: 1px solid var(--sdd-line);
+    border-radius: 11px;
+    overflow: hidden;
+    box-shadow: var(--sdd-shadow-sm);
+  }
+  .flow-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--sdd-surface-subtle);
+    border-bottom: 1px solid var(--sdd-line);
+  }
+  .flow-title { font-size: 12.5px; font-weight: 600; color: var(--sdd-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .flow-actions { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .ico-btn {
+    cursor: pointer;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 7px;
+    border: 1px solid var(--sdd-line-strong);
+    background: var(--sdd-surface);
+    color: var(--sdd-ink-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--sdd-shadow-sm);
+    transition: border-color 110ms ease, color 110ms ease, background 110ms ease;
+  }
+  .ico-btn:hover { border-color: var(--sdd-accent-border); color: var(--sdd-accent); background: var(--sdd-surface-hover); }
+  .ico-btn svg { width: 14px; height: 14px; }
+  .flow-stage {
+    position: relative;
+    background-color: var(--sdd-diag-canvas);
+    background-image: radial-gradient(var(--sdd-grid-dot) 1px, transparent 1px);
+    background-size: 18px 18px;
+    padding: 16px 14px;
+    overflow-x: auto;
+    cursor: default;
+  }
+  .flow-stage svg { display: block; margin: 0 auto; max-width: 100%; height: auto; user-select: none; }
+  .flow-inspector {
+    padding: 8px 14px;
+    border-top: 1px solid var(--sdd-line);
+    background: var(--sdd-surface-subtle);
+    font-size: 12px;
+    color: var(--sdd-muted);
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .flow-inspector.active { display: flex; }
+  .flow-inspector strong { color: var(--sdd-ink); }
+  .flow-insp-syms { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* SVG Interactive Highlighting */
+  .dg-node { cursor: pointer; transition: opacity 130ms ease; }
+  .dg-node .dg-box { transition: stroke 130ms ease, stroke-width 130ms ease; }
+  .dg-node:hover .dg-box,
+  .dg-node.dg-active .dg-box { stroke: var(--sdd-accent); stroke-width: 1.8; }
+  .dg-edge { transition: opacity 130ms ease; }
+  .dg-edge path.dg-wire { transition: stroke 130ms ease, stroke-width 130ms ease; }
+  svg.dg-tracing .dg-node { opacity: 0.20; }
+  svg.dg-tracing .dg-edge { opacity: 0.14; }
+  svg.dg-tracing .dg-node.dg-hi,
+  svg.dg-tracing .dg-node.dg-active { opacity: 1; }
+  svg.dg-tracing .dg-edge.dg-hi { opacity: 1; }
+  svg.dg-tracing .dg-edge.dg-hi path.dg-wire { stroke: var(--sdd-accent); stroke-width: 2.2; }
+  svg.dg-tracing .dg-edge.dg-hi.dg-back path.dg-wire { stroke: var(--sdd-warn); stroke-width: 2.2; }
+
+  /* Fullscreen Pan / Zoom Diagram Modal (Guaranteed No Right-Edge Clipping) */
+  .diag-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: none;
+    flex-direction: column;
+    background: var(--sdd-modal-bg);
+    backdrop-filter: blur(10px);
+  }
+  .diag-modal.open { display: flex; }
+  .diag-m-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 14px;
+    background: var(--sdd-surface);
+    border-bottom: 1px solid var(--sdd-line);
+    z-index: 2;
+  }
+  .diag-m-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; color: var(--sdd-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .diag-m-tools { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .diag-zoom-val {
+    cursor: pointer;
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 7px;
+    border: 1px solid var(--sdd-line-strong);
+    background: var(--sdd-surface-subtle);
+    color: var(--sdd-ink);
+    font-family: var(--sdd-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    min-width: 52px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .diag-zoom-val:hover { border-color: var(--sdd-accent-border); color: var(--sdd-accent); }
+  .diag-m-stage {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    background-color: var(--sdd-diag-canvas);
+    background-image: radial-gradient(var(--sdd-grid-dot) 1.15px, transparent 1.15px);
+    background-size: 22px 22px;
+    cursor: grab;
+    touch-action: none;
+  }
+  .diag-m-stage.panning { cursor: grabbing; }
+  .diag-m-viewport {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+  .diag-m-viewport svg { display: block; max-width: none; height: auto; user-select: none; }
+  .diag-m-foot {
+    padding: 9px 16px;
+    background: var(--sdd-surface);
+    border-top: 1px solid var(--sdd-line);
+    font-size: 12.5px;
+    color: var(--sdd-muted);
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    z-index: 2;
+  }
+  .diag-m-foot.active { display: flex; }
+  .diag-m-foot strong { color: var(--sdd-ink); }
+
+  .prose p { margin: 0 0 8px; }
+  .prose p:last-child { margin-bottom: 0; }
+  .prose blockquote { margin: 10px 0 0; padding: 10px 14px; border-left: 3px solid var(--sdd-accent); background: var(--sdd-surface-subtle); border-radius: 0 8px 8px 0; font-size: 13px; color: var(--sdd-ink-2); }
+  .prose blockquote p { margin: 4px 0; }
+  pre.raw-md { background: var(--sdd-surface-subtle); border: 1px solid var(--sdd-line); border-radius: 8px; padding: 14px; font-family: var(--sdd-mono); font-size: 12px; overflow-x: auto; white-space: pre-wrap; margin: 10px 0 0; color: var(--sdd-ink-2); }
+</style>
+</head>
+<body>
+  <!-- Fixed Left Navigation Rail -->
+  <aside class="rail">
+    <div class="rail-head" id="rail-head"></div>
+    <div>
+      <button class="nav-item active" data-route="index">
+        <span class="nav-left">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>总览</span>
+        </span>
+        <span class="nav-cnt" id="cnt-reqs"></span>
+      </button>
+    </div>
+    <div>
+      <div class="rail-lbl">Plans</div>
+      <div id="rail-plans"></div>
+    </div>
+    <div>
+      <div class="rail-lbl">
+        <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+        <span>Baselines</span>
+      </div>
+      <div class="bl-track" id="rail-baselines"></div>
+    </div>
+    <div class="rail-foot">
+      <button class="rail-btn" data-route="agent-log" title="查看原始 Markdown 与全部截图证据">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>原文与证据</span>
+      </button>
+      <div class="theme-switch" role="group" aria-label="Theme Switch">
+        <button class="theme-opt" id="theme-light" type="button" data-set-theme="light" title="浅色模式">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button class="theme-opt" id="theme-dark" type="button" data-set-theme="dark" title="深色模式">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Reading Canvas -->
+  <main class="canvas"><div class="canvas-inner" id="canvas"></div></main>
+
+  <!-- Fullscreen Image Evidence Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+    <div class="lb-img-wrap"><img id="lb-img" alt="" /></div>
+    <div class="lb-bar">
+      <button id="lb-prev" class="lb-btn" type="button" title="上一张 (←)">←</button>
+      <span id="lb-caption" style="font-family:var(--sdd-mono);"></span>
+      <button id="lb-next" class="lb-btn" type="button" title="下一张 (→)">→</button>
+      <button id="lb-close" class="lb-btn" type="button" title="关闭 (Esc)">✕</button>
+    </div>
+  </div>
+
+  <!-- Fullscreen Interactive Architecture Diagram Modal (Wheel Zoom + Drag Pan + LR/TD Flip) -->
+  <div id="diag-modal" class="diag-modal" role="dialog" aria-modal="true" aria-label="Architecture Diagram Viewer">
+    <div class="diag-m-bar">
+      <div class="diag-m-title" id="dm-title">架构流</div>
+      <div class="diag-m-tools">
+        <button id="dm-out" class="ico-btn" type="button" title="缩小 (-)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button id="dm-reset" class="diag-zoom-val" type="button" title="重置为 100% (1)">100%</button>
+        <button id="dm-in" class="ico-btn" type="button" title="放大 (+)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button id="dm-orient" class="ico-btn" type="button" title="切换横向 / 纵向布局">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        </button>
+        <button id="dm-fit" class="ico-btn" type="button" title="适应窗口 (0)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        </button>
+        <button id="dm-close" class="ico-btn" type="button" title="关闭 (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="dm-stage" class="diag-m-stage">
+      <div id="dm-viewport" class="diag-m-viewport"></div>
+    </div>
+    <div id="dm-foot" class="diag-m-foot"></div>
+  </div>
+
+<script>
+const DEFAULT_THEME = "__DEFAULT_THEME__";
+const DATA = __DATA_JSON__;
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const stripMd = s => String(s ?? "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").trim();
+const fmt = s => esc(s)
+  .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "<code>$1</code>")
+  .replace(/`([^`]+)`/g, "<code>$1</code>")
+  .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+
+// Crisp reusable UI icons (replaces repetitive UI text clutter)
+const ICO = {
+  checkOk: `<svg class="ico" style="color:var(--sdd-ok)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="9 12 11.2 14.2 15.5 9.8"/></svg>`,
+  circleOpen: `<svg class="ico" style="color:var(--sdd-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/></svg>`,
+  arrowR: `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`,
+  expand: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`,
+  orient: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+  link: `<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>`,
+  target: `<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>`,
+  file: `<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+  img: `<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
+  terminal: `<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`,
+};
+
+function renderProse(md) {
+  if (!md) return "";
+  let out = "", inQuote = false;
+  for (const raw of String(md).split(/\r?\n/)) {
+    const t = raw.trim();
+    if (!t) { if (inQuote) { out += "</blockquote>"; inQuote = false; } continue; }
+    if (t.startsWith(">")) {
+      if (!inQuote) { out += "<blockquote>"; inQuote = true; }
+      out += `<p>${fmt(t.replace(/^>\s?/, ""))}</p>`;
+    } else {
+      if (inQuote) { out += "</blockquote>"; inQuote = false; }
+      out += `<p>${fmt(t)}</p>`;
+    }
+  }
+  if (inQuote) out += "</blockquote>";
+  return `<div class="prose">${out}</div>`;
+}
+
+function splitBullet(raw) {
+  const clean = String(raw || "").replace(/^\s*(?:[-*]|\d+\.)\s+/, "").trim();
+  const bc = clean.match(/^\*\*([^*]+)\*\*\s*[：:]\s*(.+)$/);
+  if (bc) {
+    let head = bc[1].trim(), sev = "";
+    const sm = head.match(/[（(](高|中|低|High|Medium|Low)[）)]$/i);
+    if (sm) { sev = sm[1]; head = head.replace(/[（(](高|中|低|High|Medium|Low)[）)]$/i, "").trim(); }
+    return { head, sev, detail: bc[2].trim() };
+  }
+  const ci = clean.search(/[：:]/);
+  if (ci > 0 && ci < 26) return { head: stripMd(clean.slice(0, ci)), sev: "", detail: clean.slice(ci + 1).trim() };
+  return { head: stripMd(clean).split(/[（(。；]/)[0].slice(0, 38), sev: "", detail: clean };
+}
+
+function dotTone(st) {
+  const l = (st || "").toLowerCase();
+  if (l.includes("approved") || l.includes("passed") || l.includes("baselined")) return "ok";
+  if (l.includes("failed") || l.includes("blocked")) return "err";
+  return "warn";
+}
+
+// ---------------- Theme Management ----------------
+const THEME_KEY = "sdd-plan-view-theme";
+function readStoredTheme() { try { return window.localStorage.getItem(THEME_KEY); } catch { return null; } }
+function saveStoredTheme(mode) { try { window.localStorage.setItem(THEME_KEY, mode); } catch { /* ignore */ } }
+function applyTheme(mode, persist = false) {
+  const resolved = mode === "dark" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", resolved);
+  const btnL = document.getElementById("theme-light");
+  const btnD = document.getElementById("theme-dark");
+  if (btnL) btnL.classList.toggle("active", resolved === "light");
+  if (btnD) btnD.classList.toggle("active", resolved === "dark");
+  if (persist) saveStoredTheme(resolved);
+}
+function initTheme() {
+  if (DEFAULT_THEME === "dark" || DEFAULT_THEME === "light") {
+    applyTheme(DEFAULT_THEME, false);
+  } else {
+    const saved = readStoredTheme();
+    if (saved === "dark" || saved === "light") applyTheme(saved, false);
+    else applyTheme(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light", false);
+    if (window.matchMedia) {
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      if (mq.addEventListener) mq.addEventListener("change", (e) => { if (!readStoredTheme()) applyTheme(e.matches ? "dark" : "light", false); });
+    }
+  }
+  document.querySelectorAll("[data-set-theme]").forEach(btn => {
+    btn.onclick = () => applyTheme(btn.dataset.setTheme, DEFAULT_THEME === "auto");
+  });
+}
+
+// ---------------- Image Lightbox ----------------
+let lbList = [], lbIdx = 0;
+const lbEl = document.getElementById("lightbox");
+const lbImg = document.getElementById("lb-img");
+const lbCap = document.getElementById("lb-caption");
+
+function openLightbox(names, startName) {
+  lbList = names.map(n => (DATA.evidence || {})[n]).filter(Boolean);
+  if (!lbList.length) return;
+  lbIdx = Math.max(0, lbList.findIndex(x => x.name === startName));
+  updateLightbox();
+  lbEl.classList.add("open");
+}
+function updateLightbox() {
+  const item = lbList[lbIdx];
+  if (!item) return;
+  lbImg.src = item.src;
+  lbImg.alt = item.name;
+  lbCap.textContent = `${item.name} (${lbIdx + 1}/${lbList.length})`;
+}
+function closeLightbox() { lbEl.classList.remove("open"); }
+document.getElementById("lb-close").onclick = closeLightbox;
+document.getElementById("lb-prev").onclick = () => { if (lbList.length) { lbIdx = (lbIdx - 1 + lbList.length) % lbList.length; updateLightbox(); } };
+document.getElementById("lb-next").onclick = () => { if (lbList.length) { lbIdx = (lbIdx + 1) % lbList.length; updateLightbox(); } };
+lbEl.addEventListener("click", (e) => { if (e.target === lbEl) closeLightbox(); });
+
+function renderEvidenceStrip(names, groupKey, maxInline = 6) {
+  const valid = (names || []).filter(n => DATA.evidence && DATA.evidence[n]);
+  if (!valid.length) return "";
+  const shown = maxInline > 0 ? valid.slice(0, maxInline) : valid;
+  const remain = valid.length - shown.length;
+  return `<div class="ev-strip">${shown.map(name => {
+    const item = DATA.evidence[name];
+    return `<button type="button" class="ev-thumb" data-ev-group="${esc(groupKey)}" data-ev-name="${esc(name)}">
+      <img src="${esc(item.src)}" alt="${esc(name)}" loading="lazy" />
+      <div class="ev-cap" title="${esc(name)}">${esc(name)}</div>
+    </button>`;
+  }).join("")}${remain > 0 ? `<button type="button" class="ev-thumb" data-ev-group="${esc(groupKey)}" data-ev-name="${esc(valid[maxInline])}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:112px;color:var(--sdd-accent);font-weight:600;font-size:13px;">
+    <span>+${remain}</span>
+  </button>` : ""}</div>`;
+}
+function bindEvidenceClicks(groupMap) {
+  document.querySelectorAll("[data-ev-name]").forEach(btn => {
+    btn.onclick = () => openLightbox(groupMap[btn.dataset.evGroup] || DATA.evidence_files || [], btn.dataset.evName);
+  });
+}
+
+// ======================= ZONE-FRAMED ORTHOGONAL ARCHITECTURE DIAGRAM ENGINE =======================
+let diagUid = 0;
+let activeFlows = {};
+const flowDirectionOverride = {};
+
+const DIAG_ROLES = {
+  source: {
+    color: "var(--sdd-role-source)", bg: "var(--sdd-role-source-bg)", stageLabel: "输入源",
+    icon: `<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>`,
+  },
+  api: {
+    color: "var(--sdd-role-api)", bg: "var(--sdd-role-api-bg)", stageLabel: "接口 / 通道",
+    icon: `<path d="M5 12h14"/><path d="M12 5l7 7-7 7"/>`,
+  },
+  core: {
+    color: "var(--sdd-role-core)", bg: "var(--sdd-role-core-bg)", stageLabel: "核心服务",
+    icon: `<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>`,
+  },
+  state: {
+    color: "var(--sdd-role-state)", bg: "var(--sdd-role-state-bg)", stageLabel: "存储 / 总线",
+    icon: `<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>`,
+  },
+  ui: {
+    color: "var(--sdd-role-ui)", bg: "var(--sdd-role-ui-bg)", stageLabel: "终端 / 界面",
+    icon: `<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>`,
+  },
+  plan: {
+    color: "var(--sdd-role-plan)", bg: "var(--sdd-role-plan-bg)", stageLabel: "实施阶段",
+    icon: `<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>`,
+  },
+};
+const FILE_EXT_SET = new Set(["py","ts","tsx","js","jsx","rs","md","json","css","html","yaml","yml","toml","sql","sh","txt","fig","png","svg"]);
+
+function measureTextPx(str, fontSize = 12.5, isMono = false) {
+  let w = 0;
+  for (const ch of String(str || "")) {
+    if (/[\u3000-\u9fff\uff00-\uffef]/.test(ch)) w += fontSize * 1.04;
+    else if (isMono) w += fontSize * 0.62;
+    else if (/[ilI1.,:;|!'"`()[\]{}\\/ -]/.test(ch)) w += fontSize * 0.36;
+    else if (/[A-ZMW@#%&]/.test(ch)) w += fontSize * 0.68;
+    else w += fontSize * 0.57;
+  }
+  return w;
+}
+
+function wrapTextLines(str, maxPx, fontSize = 12.5, isMono = false) {
+  const s = String(str || "").trim();
+  const fullW = measureTextPx(s, fontSize, isMono);
+  if (!s || fullW <= maxPx) return [s];
+  const words = s.split(/\s+/).filter(Boolean);
+  if (words.length <= 1) return [s];
+  const targetPx = fullW <= maxPx * 1.9 ? Math.min(maxPx, Math.max(125, fullW * 0.54)) : maxPx;
+  const lines = [];
+  let cur = "";
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (cur && measureTextPx(next, fontSize, isMono) > targetPx && lines.length < 1) {
+      lines.push(cur);
+      cur = w;
+    } else {
+      cur = next;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function classifyDiagRole(node, inDeg, outDeg) {
+  if (node.role && DIAG_ROLES[node.role]) return node.role;
+  const lbl = String(node.label || "");
+  if (node.plan_id && /^P\d+\s*·/.test(lbl)) return "plan";
+  if (/(外部|上游|数据源|邮箱|代理|触发|输入|imap|open-meteo|external|remind\.py|\bcli\b|main\.tsx|lib\.rs|entry|trigger|cron)/i.test(lbl)) return "source";
+  if (node.shape === "cylinder" || /(sqlite|存储|持久化|数据库|缓存|事件总线|总线|队列|状态|repo|repository|postgres|mysql|redis|\bdb\b|database|store|cache|eventbus|\bbus\b|queue|broker|publish)/i.test(lbl)) return "state";
+  if (/(推送|接口|路由|网关|通道|桥接|命令|router|stream|sse|http|rest|\bipc\b|command|apiclient|bridge|gateway|endpoint|graphql|grpc|webhook)/i.test(lbl)) return "api";
+  if (/(桌面|挂件|卡片|界面|前端|客户端|托盘|窗口|外壳|菜单|消费端|client|card\b|widget|tauri|desktop|frontend|tray|\bui\b|window)/i.test(lbl) && !/(win32|宿主|钩子|attach_desktop|win32_desktop)/i.test(lbl)) return "ui";
+  if (/(服务|引擎|过滤|聚合|调度|宿主|钩子|适配|管理|核心|attach_desktop|win32_desktop|wnd_proc|hook\b|service|classifier|manager|engine|worker|handler)/i.test(lbl)) return "core";
+  if (node.plan_id || /^P\d+\b/.test(lbl)) return "plan";
+  if (inDeg === 0 && outDeg > 0) return "source";
+  if (outDeg === 0 && inDeg > 0) return "ui";
+  return "core";
+}
+
+function parseNodeVisual(node, inDeg, outDeg) {
+  const roleKey = classifyDiagRole(node, inDeg, outDeg);
+  const roleMeta = DIAG_ROLES[roleKey] || DIAG_ROLES.core;
+  const raw = String(node.label || node.id || "").trim();
+  const explicitLines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+
+  let primary = explicitLines[0] || raw;
+  let sub = explicitLines.slice(1).join(" · ");
+  let subMono = false;
+  let planTag = "";
+
+  if (explicitLines.length === 1) {
+    const planM = raw.match(/^(P\d+)\s*·\s*(.+)$/);
+    const parenM = raw.match(/^(.+?)\s*[（(]([^()（）]+)[)）]$/);
+    const orM = raw.length > 24 ? raw.match(/^(.+?)\s+or\s+(.+)$/i) : null;
+    const colonSymM = raw.match(/^([A-Za-z0-9_./-]+)::([A-Za-z0-9_]+)$/);
+    const dotSymM = raw.match(/^([A-Za-z0-9_/-]+)\.([A-Za-z0-9_]+)$/);
+
+    if (planM) {
+      planTag = planM[1];
+      primary = planM[2].trim();
+    } else if (parenM) {
+      primary = parenM[1].trim();
+      sub = parenM[2].trim();
+      subMono = /^[A-Za-z0-9_./:?=+ -]+$/.test(sub);
+    } else if (orM) {
+      primary = orM[1].trim();
+      sub = `or ${orM[2].trim()}`;
+    } else if (colonSymM) {
+      primary = colonSymM[1];
+      sub = `::${colonSymM[2]}`;
+      subMono = true;
+    } else if (dotSymM && !FILE_EXT_SET.has(dotSymM[2].toLowerCase())) {
+      primary = dotSymM[1];
+      sub = `.${dotSymM[2]}()`;
+      subMono = true;
+    }
+  }
+  if (!sub && node.subtitle) sub = String(node.subtitle).trim();
+
+  const primaryMono = /^[A-Za-z0-9_./-]+$/.test(primary) && (primary.includes("/") || primary.includes(".") || primary.includes("_"));
+  const primaryLines = wrapTextLines(primary, 210, 12.5, primaryMono);
+  const subLines = sub ? wrapTextLines(sub, 210, 11, subMono) : [];
+
+  const textW = Math.max(
+    ...primaryLines.map(l => measureTextPx(l, 12.5, primaryMono)),
+    ...(subLines.length ? subLines.map(l => measureTextPx(l, 11, subMono)) : [0])
+  );
+  // Left icon box (46px) + text + right margin (16px, or 28px if change glyph present)
+  const rightPad = node.change_op ? 28 : 16;
+  const w = Math.ceil(Math.max(168, Math.min(280, 48 + textW + rightPad)));
+  const textBlockH = primaryLines.length * 17 + (subLines.length ? 3 + subLines.length * 14 : 0);
+  const h = Math.max(50, textBlockH + 22);
+
+  return { roleKey, roleMeta, planTag, primaryLines, primaryMono, subLines, subMono, changeOp: node.change_op || "", w, h };
+}
+
+function inferStageTitle(realItems, visMap, nodeById, idx, prevTag) {
+  if (realItems.every(it => nodeById[it.id] && nodeById[it.id].plan_id)) return `WAVE ${idx + 1}`;
+  const num = String(idx + 1).padStart(2, "0");
+  const labels = realItems.map(it => String((nodeById[it.id] && nodeById[it.id].label) || "").toLowerCase());
+  const roles = realItems.map(it => visMap[it.id].roleKey);
+  const uniq = Array.from(new Set(roles));
+  let tag = "";
+  if (labels.every(l => /(eventbus|\bbus\b|publish|queue|broker)/.test(l))) tag = "事件总线";
+  else if (labels.every(l => /(stream|sse|webhook|push)/.test(l))) tag = "实时推送";
+  else if (uniq.every(r => r === "plan")) tag = "关联模块";
+  else if (uniq.length === 1) tag = DIAG_ROLES[uniq[0]].stageLabel;
+  else if (uniq.includes("source") && uniq.includes("ui")) tag = "入口 / 交互";
+  else if (uniq.includes("api") && uniq.includes("core")) tag = "接入 / 服务";
+  else if (uniq.includes("state") && uniq.includes("core")) tag = "存储 / 处理";
+  else if (uniq.includes("api") && uniq.includes("ui")) tag = "组件 / 桥接";
+  else tag = DIAG_ROLES[uniq[0]].stageLabel;
+  return tag === prevTag ? num : `${num} ${tag}`;
+}
+
+function buildRoundedOrthogonalPath(rawPts, radius = 9) {
+  // Simplify consecutive duplicate or collinear points
+  const pts = [];
+  for (const p of rawPts) {
+    if (!pts.length) { pts.push(p); continue; }
+    const last = pts[pts.length - 1];
+    if (Math.hypot(p.x - last.x, p.y - last.y) < 0.5) continue;
+    if (pts.length >= 2) {
+      const prev = pts[pts.length - 2];
+      const sameX = Math.abs(prev.x - last.x) < 0.5 && Math.abs(last.x - p.x) < 0.5;
+      const sameY = Math.abs(prev.y - last.y) < 0.5 && Math.abs(last.y - p.y) < 0.5;
+      if (sameX || sameY) { pts[pts.length - 1] = p; continue; }
+    }
+    pts.push(p);
+  }
+  if (pts.length < 2) return "";
+  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const prev = pts[i - 1], cur = pts[i], nxt = pts[i + 1];
+    const v1x = cur.x - prev.x, v1y = cur.y - prev.y;
+    const v2x = nxt.x - cur.x, v2y = nxt.y - cur.y;
+    const d1 = Math.hypot(v1x, v1y), d2 = Math.hypot(v2x, v2y);
+    const r = Math.min(radius, d1 * 0.45, d2 * 0.45);
+    const ax = cur.x - (v1x / d1) * r, ay = cur.y - (v1y / d1) * r;
+    const bx = cur.x + (v2x / d2) * r, by = cur.y + (v2y / d2) * r;
+    d += ` L ${ax.toFixed(1)} ${ay.toFixed(1)} Q ${cur.x.toFixed(1)} ${cur.y.toFixed(1)}, ${bx.toFixed(1)} ${by.toFixed(1)}`;
+  }
+  const end = pts[pts.length - 1];
+  d += ` L ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
+  return d;
+}
+
+// Pure Sugiyama layered layout for either a full flat graph OR inside one architectural container
+function runSugiyamaLayers(nodesList, edgesList, visMap, isVertical, opts = {}) {
+  const padX = opts.padX ?? 24;
+  const padTop = opts.padTop ?? 24;
+  const padBot = opts.padBot ?? 24;
+  const zonePadX = opts.zonePadX ?? 0;
+  const zonePadY = opts.zonePadY ?? 0;
+  const gapMain = opts.gapMain ?? (isVertical ? 48 : 48);
+  const gapCrossReal = opts.gapCrossReal ?? (isVertical ? 18 : 16);
+  const gapCrossDummy = opts.gapCrossDummy ?? 12;
+  const idPrefix = opts.idPrefix ?? "__d_";
+
+  const nodeById = Object.fromEntries(nodesList.map(n => [n.id, n]));
+  const valid = edgesList.filter(e => nodeById[e.from] && nodeById[e.to]);
+  const inDeg = Object.fromEntries(nodesList.map(n => [n.id, 0]));
+  const adjAll = Object.fromEntries(nodesList.map(n => [n.id, []]));
+  valid.forEach((e, i) => { e._lidx = i; adjAll[e.from].push(e); inDeg[e.to] += 1; });
+
+  // 1. DFS cycle removal
+  const st = {}, backSet = new Set();
+  const dfsOrd = [...nodesList.filter(n => inDeg[n.id] === 0).map(n => n.id), ...nodesList.map(n => n.id)];
+  function dfs(u) {
+    st[u] = 1;
+    for (const e of adjAll[u]) {
+      if (e.from === e.to || st[e.to] === 1) backSet.add(e._lidx);
+      else if (!st[e.to]) dfs(e.to);
+    }
+    st[u] = 2;
+  }
+  dfsOrd.forEach(id => { if (!st[id]) dfs(id); });
+
+  const fwdEdges = valid.filter(e => !backSet.has(e._lidx));
+  const backEdges = valid.filter(e => backSet.has(e._lidx));
+
+  // 2. Longest-path layering
+  const fwdIn = Object.fromEntries(nodesList.map(n => [n.id, 0]));
+  const fwdOut = Object.fromEntries(nodesList.map(n => [n.id, []]));
+  fwdEdges.forEach(e => { fwdOut[e.from].push(e.to); fwdIn[e.to] += 1; });
+
+  const layer = {};
+  const q = nodesList.filter(n => fwdIn[n.id] === 0).map(n => n.id);
+  q.forEach(id => { layer[id] = 0; });
+  const remIn = { ...fwdIn };
+  while (q.length) {
+    const u = q.shift();
+    for (const v of fwdOut[u]) {
+      layer[v] = Math.max(layer[v] || 0, (layer[u] || 0) + 1);
+      remIn[v] -= 1;
+      if (remIn[v] === 0) q.push(v);
+    }
+  }
+  nodesList.forEach(n => { if (layer[n.id] === undefined) layer[n.id] = 0; });
+
+  for (let g = 0; g < 6; g++) {
+    let ch = false;
+    for (const n of nodesList) {
+      if (fwdIn[n.id] === 0 && fwdOut[n.id].length) {
+        const minC = Math.min(...fwdOut[n.id].map(v => layer[v]));
+        if (minC - 1 > layer[n.id]) { layer[n.id] = minC - 1; ch = true; }
+      }
+    }
+    if (!ch) break;
+  }
+
+  // 3. Virtual waypoints for skipped layers
+  const itemsById = {};
+  nodesList.forEach((n, idx) => {
+    const v = visMap[n.id];
+    itemsById[n.id] = { id: n.id, isDummy: false, layer: layer[n.id], w: v.w, h: v.h, initIdx: idx };
+  });
+  const segNext = {}, segPrev = {};
+  const addSeg = (a, b) => { (segNext[a] = segNext[a] || []).push(b); (segPrev[b] = segPrev[b] || []).push(a); };
+  const edgeChains = [];
+  let dSeq = 0;
+  fwdEdges.forEach(e => {
+    const l1 = layer[e.from], l2 = layer[e.to];
+    if (l2 - l1 <= 1) {
+      addSeg(e.from, e.to);
+      edgeChains.push({ edge: e, chain: [e.from, e.to] });
+    } else {
+      const chain = [e.from];
+      for (let c = l1 + 1; c < l2; c++) {
+        const did = `${idPrefix}${++dSeq}`;
+        itemsById[did] = { id: did, isDummy: true, layer: c, w: 18, h: 10, initIdx: 1000 + dSeq };
+        chain.push(did);
+      }
+      chain.push(e.to);
+      for (let k = 0; k < chain.length - 1; k++) addSeg(chain[k], chain[k + 1]);
+      edgeChains.push({ edge: e, chain });
+    }
+  });
+
+  const maxLayer = Math.max(0, ...Object.values(itemsById).map(x => x.layer));
+  const layers = Array.from({ length: maxLayer + 1 }, () => []);
+  Object.values(itemsById).forEach(it => layers[it.layer].push(it));
+  layers.forEach(col => col.sort((a, b) => a.initIdx - b.initIdx));
+
+  // 4. Barycenter sweeps
+  const rankOf = {};
+  const refreshRanks = () => layers.forEach(col => col.forEach((it, i) => { rankOf[it.id] = i; }));
+  refreshRanks();
+  for (let pass = 0; pass < 6; pass++) {
+    const range = pass % 2 === 0
+      ? Array.from({ length: maxLayer }, (_, i) => i + 1)
+      : Array.from({ length: maxLayer }, (_, i) => maxLayer - 1 - i);
+    for (const c of range) {
+      layers[c].sort((a, b) => {
+        const na = (pass % 2 === 0 ? segPrev[a.id] : segNext[a.id]) || [];
+        const nb = (pass % 2 === 0 ? segPrev[b.id] : segNext[b.id]) || [];
+        const ba = na.length ? na.reduce((s, id) => s + rankOf[id], 0) / na.length : rankOf[a.id];
+        const bb = nb.length ? nb.reduce((s, id) => s + rankOf[id], 0) / nb.length : rankOf[b.id];
+        if (Math.abs(ba - bb) > 0.001) return ba - bb;
+        return rankOf[a.id] - rankOf[b.id];
+      });
+      refreshRanks();
+    }
+  }
+
+  // 5. Coordinate assignment
+  const colMainSize = layers.map(col => {
+    const real = col.filter(x => !x.isDummy);
+    return real.length ? Math.max(...real.map(x => (isVertical ? x.h : x.w))) : 24;
+  });
+  const colStart = [];
+  let cursor = isVertical ? padTop : (padX + zonePadX);
+  for (let c = 0; c <= maxLayer; c++) {
+    colStart.push(cursor);
+    cursor += colMainSize[c] + (c < maxLayer ? gapMain : 0);
+  }
+  const totalMain = cursor + (isVertical ? padBot : (padX + zonePadX));
+
+  const colCrossTotal = layers.map(col => {
+    let sum = 0;
+    col.forEach((it, idx) => {
+      sum += isVertical ? it.w : it.h;
+      if (idx < col.length - 1) sum += (it.isDummy || col[idx + 1].isDummy) ? gapCrossDummy : gapCrossReal;
+    });
+    return sum;
+  });
+  const maxCross = Math.max(52, ...colCrossTotal);
+  const crossOrigin = isVertical ? (padX + zonePadX) : (padTop + zonePadY);
+
+  const pos = {};
+  layers.forEach((col, c) => {
+    let cross = crossOrigin + (maxCross - colCrossTotal[c]) / 2;
+    col.forEach((it, idx) => {
+      const mainSize = colMainSize[c];
+      const effMain = it.isDummy ? Math.max(20, Math.round(mainSize * 0.72)) : (isVertical ? it.h : mainSize);
+      const effCross = isVertical ? it.w : it.h;
+      const mainPos = colStart[c] + (mainSize - effMain) / 2;
+      if (isVertical) {
+        pos[it.id] = { x: cross, y: mainPos, w: it.w, h: effMain, cx: cross + it.w / 2, cy: mainPos + effMain / 2, isDummy: it.isDummy, layer: c };
+      } else {
+        pos[it.id] = { x: mainPos, y: cross, w: effMain, h: it.h, cx: mainPos + effMain / 2, cy: cross + it.h / 2, isDummy: it.isDummy, layer: c };
+      }
+      if (idx < col.length - 1) cross += effCross + ((it.isDummy || col[idx + 1].isDummy) ? gapCrossDummy : gapCrossReal);
+    });
+  });
+
+  for (let iter = 0; iter < 2; iter++) {
+    layers.forEach(col => {
+      col.forEach((it, idx) => {
+        if (!it.isDummy) return;
+        const neigh = [...(segPrev[it.id] || []), ...(segNext[it.id] || [])].filter(id => pos[id]);
+        if (!neigh.length) return;
+        const target = neigh.reduce((s, id) => s + (isVertical ? pos[id].cx : pos[id].cy), 0) / neigh.length;
+        const prevIt = idx > 0 ? pos[col[idx - 1].id] : null;
+        const nextIt = idx < col.length - 1 ? pos[col[idx + 1].id] : null;
+        if (isVertical) {
+          const cl = Math.max(prevIt ? prevIt.x + prevIt.w + 8 : crossOrigin + 4, Math.min(nextIt ? nextIt.x - 8 : crossOrigin + maxCross - 4, target));
+          pos[it.id].cx = cl; pos[it.id].x = cl - it.w / 2;
+        } else {
+          const cl = Math.max(prevIt ? prevIt.y + prevIt.h + 8 : crossOrigin + 4, Math.min(nextIt ? nextIt.y - 8 : crossOrigin + maxCross - 4, target));
+          pos[it.id].cy = cl; pos[it.id].y = cl - it.h / 2;
+        }
+      });
+    });
+  }
+
+  const backSpace = backEdges.length ? (32 + backEdges.length * 22) : 0;
+  const width = Math.ceil(isVertical ? (maxCross + (padX + zonePadX) * 2 + backSpace) : totalMain);
+  const height = Math.ceil(isVertical ? (totalMain + 8) : (crossOrigin + maxCross + zonePadY + padBot + backSpace));
+  return { layers, maxLayer, pos, edgeChains, backEdges, colStart, colMainSize, gapMain, maxCross, crossOrigin, width, height };
+}
+
+function layoutFlowGraph(flow, dirOverride) {
+  const realNodes = (flow.nodes || []).map(n => ({ ...n }));
+  const rawEdges = (flow.edges || []).map((e, i) => ({ ...e, _idx: i }));
+  const nodeById = Object.fromEntries(realNodes.map(n => [n.id, n]));
+  const validEdges = rawEdges.filter(e => nodeById[e.from] && nodeById[e.to]);
+
+  const inDeg = Object.fromEntries(realNodes.map(n => [n.id, 0]));
+  const outDeg = Object.fromEntries(realNodes.map(n => [n.id, 0]));
+  validEdges.forEach(e => { outDeg[e.from] += 1; inDeg[e.to] += 1; });
+
+  const visMap = {};
+  realNodes.forEach(n => { visMap[n.id] = parseNodeVisual(n, inDeg[n.id], outDeg[n.id]); });
+
+  const effDir = dirOverride || flow.direction || "LR";
+  const isVertical = effDir === "TD" || effDir === "TB";
+  const subgraphs = flow.subgraphs || [];
+
+  // ============ MODE A: CONTAINER-AWARE C4 ARCHITECTURE LAYOUT (when subgraphs exist) ============
+  if (subgraphs.length) {
+    const sgById = Object.fromEntries(subgraphs.map(s => [s.id, s]));
+    const getTopSgId = (sgId) => {
+      let cur = sgById[sgId];
+      let guard = 0;
+      while (cur && cur.parent && sgById[cur.parent] && guard++ < 10) cur = sgById[cur.parent];
+      return cur ? cur.id : sgId;
+    };
+    const nodeTopSg = {};
+    subgraphs.forEach(sg => {
+      const topId = getTopSgId(sg.id);
+      (sg.nodes || []).forEach(nid => { if (nodeById[nid]) nodeTopSg[nid] = topId; });
+    });
+
+    const topSgs = subgraphs.filter(s => !s.parent);
+    const groups = [];
+    const groupNodes = {};
+    topSgs.forEach(sg => {
+      groupNodes[sg.id] = [];
+      groups.push({ id: sg.id, label: sg.label, kind: sg.kind || "system", isContainer: true });
+    });
+    realNodes.forEach(n => {
+      if (nodeTopSg[n.id] && groupNodes[nodeTopSg[n.id]]) {
+        groupNodes[nodeTopSg[n.id]].push(n);
+      } else {
+        const sid = `__solo_${n.id}`;
+        nodeTopSg[n.id] = sid;
+        groupNodes[sid] = [n];
+        groups.push({ id: sid, label: "", kind: "solo", isContainer: false });
+      }
+    });
+    const activeGroups = groups.filter(g => groupNodes[g.id] && groupNodes[g.id].length);
+    const grpById = Object.fromEntries(activeGroups.map(g => [g.id, g]));
+
+    // 1. Lay out each architectural container locally
+    const hdrH = 38;
+    const localLayouts = {};
+    activeGroups.forEach(grp => {
+      const lNodes = groupNodes[grp.id];
+      const lEdges = validEdges.filter(e => nodeTopSg[e.from] === grp.id && nodeTopSg[e.to] === grp.id);
+      const hasLabeledLocal = lEdges.some(e => e.label);
+      const ll = runSugiyamaLayers(lNodes, lEdges, visMap, isVertical, {
+        padX: grp.isContainer ? 18 : 0,
+        padTop: grp.isContainer ? (hdrH + 14) : 0,
+        padBot: grp.isContainer ? 16 : 0,
+        gapMain: isVertical ? (hasLabeledLocal ? 50 : 42) : (hasLabeledLocal ? 66 : 46),
+        gapCrossReal: isVertical ? 16 : 16,
+        idPrefix: `__d_${grp.id}_`,
+      });
+      // Ensure container header text fits cleanly inside container width
+      const hdrMinW = grp.isContainer ? Math.ceil(measureTextPx(grp.label, 12, false) + 56) : 0;
+      ll.boxW = Math.max(ll.width, hdrMinW);
+      ll.boxH = ll.height;
+      localLayouts[grp.id] = ll;
+    });
+
+    // 2. Macro layering across top-level containers
+    const crossEdges = validEdges.filter(e => nodeTopSg[e.from] !== nodeTopSg[e.to]);
+    const macroEdgePairs = new Set();
+    const macroEdges = [];
+    crossEdges.forEach(e => {
+      const a = nodeTopSg[e.from], b = nodeTopSg[e.to];
+      const k = `${a}-->${b}`;
+      if (!macroEdgePairs.has(k)) { macroEdgePairs.add(k); macroEdges.push({ from: a, to: b }); }
+    });
+    const mVis = Object.fromEntries(activeGroups.map(g => [g.id, { w: localLayouts[g.id].boxW, h: localLayouts[g.id].boxH }]));
+    const hasCrossLabels = crossEdges.some(e => e.label);
+    const macroGap = isVertical ? (hasCrossLabels ? 64 : 52) : (hasCrossLabels ? 96 : 64);
+    const macro = runSugiyamaLayers(activeGroups, macroEdges, mVis, isVertical, {
+      padX: 24, padTop: 22, padBot: 22, gapMain: macroGap, gapCrossReal: 24, idPrefix: "__md_",
+    });
+
+    // Equalize top-level container heights in LR (or widths in TD) for crisp aligned architectural skyline
+    const singleColMaxCross = Math.max(
+      ...activeGroups.filter(g => g.isContainer).map(g => (isVertical ? localLayouts[g.id].boxW : localLayouts[g.id].boxH)),
+      120
+    );
+    const containers = [];
+    const pos = {};
+    const allInternalChains = [];
+    const allInternalBacks = [];
+    const containerMeta = {};
+
+    macro.layers.forEach((col, c) => {
+      const realInMacro = col.filter(x => !x.isDummy && grpById[x.id]);
+      realInMacro.forEach(it => {
+        const grp = grpById[it.id];
+        const mp = macro.pos[grp.id];
+        const ll = localLayouts[grp.id];
+        let gx = mp.x, gy = mp.y, gw = mp.w, gh = mp.h;
+        if (grp.isContainer && realInMacro.length === 1) {
+          if (isVertical) { gw = Math.max(gw, singleColMaxCross); gx = macro.crossOrigin + (macro.maxCross - gw) / 2; }
+          else { gh = Math.max(gh, singleColMaxCross); gy = macro.crossOrigin + (macro.maxCross - gh) / 2; }
+        }
+        const innerOffX = gx + (gw - ll.width) / 2;
+        const innerOffY = gy + (grp.isContainer ? ((gh - hdrH) - (ll.height - hdrH)) / 2 : (gh - ll.height) / 2);
+
+        Object.entries(ll.pos).forEach(([id, lp]) => {
+          pos[id] = {
+            ...lp,
+            x: lp.x + innerOffX,
+            y: lp.y + innerOffY,
+            cx: lp.cx + innerOffX,
+            cy: lp.cy + innerOffY,
+            grpId: grp.id,
+            macroLayer: c,
+          };
+        });
+        ll.edgeChains.forEach(ec => {
+          allInternalChains.push({
+            ...ec,
+            grpId: grp.id,
+            colStart: ll.colStart.map(v => v + (isVertical ? innerOffY : innerOffX)),
+            colMainSize: ll.colMainSize,
+            gapMain: ll.gapMain,
+          });
+        });
+        ll.backEdges.forEach(be => allInternalBacks.push({ edge: be, grpId: grp.id, box: { x: gx, y: gy, w: gw, h: gh } }));
+        containerMeta[grp.id] = { x: gx, y: gy, w: gw, h: gh, macroLayer: c };
+        if (grp.isContainer) {
+          containers.push({ id: grp.id, label: grp.label, kind: grp.kind, x: gx, y: gy, w: gw, h: gh, isChild: false });
+        }
+      });
+    });
+
+    // Add nested child subgraphs as inset architectural layer boxes
+    subgraphs.filter(s => s.parent).forEach(sg => {
+      const boxes = (sg.nodes || []).map(id => pos[id]).filter(Boolean);
+      if (!boxes.length) return;
+      const minX = Math.min(...boxes.map(b => b.x)) - 10;
+      const minY = Math.min(...boxes.map(b => b.y)) - 22;
+      const maxX = Math.max(...boxes.map(b => b.x + b.w)) + 10;
+      const maxY = Math.max(...boxes.map(b => b.y + b.h)) + 10;
+      containers.push({ id: sg.id, label: sg.label, kind: "layer", x: minX, y: minY, w: maxX - minX, h: maxY - minY, isChild: true });
+    });
+
+    // Classify cross-container edges (forward adjacent, forward skip, or backward)
+    const crossFwd = [], crossOuter = [];
+    crossEdges.forEach(e => {
+      const gA = containerMeta[nodeTopSg[e.from]], gB = containerMeta[nodeTopSg[e.to]];
+      if (!gA || !gB) return;
+      if (gB.macroLayer === gA.macroLayer + 1) crossFwd.push({ edge: e, gA, gB });
+      else crossOuter.push({ edge: e, gA, gB, isBack: gB.macroLayer <= gA.macroLayer });
+    });
+
+    const outerSpace = crossOuter.length ? (30 + crossOuter.length * 24) : 0;
+    const width = Math.ceil(Math.max(macro.width, ...containers.map(c => c.x + c.w + 24), ...realNodes.map(n => (pos[n.id]?.x || 0) + (pos[n.id]?.w || 0) + 24)) + (isVertical ? outerSpace : 0));
+    const height = Math.ceil(Math.max(macro.height, ...containers.map(c => c.y + c.h + 22), ...realNodes.map(n => (pos[n.id]?.y || 0) + (pos[n.id]?.h || 0) + 22)) + (isVertical ? 0 : outerSpace));
+
+    return {
+      mode: "container",
+      realNodes, nodeById, visMap, validEdges, pos, containers, containerMeta,
+      allInternalChains, allInternalBacks, crossFwd, crossOuter,
+      macroColStart: macro.colStart, macroColMain: macro.colMainSize, macroGap,
+      width, height, isVertical, effDir,
+    };
+  }
+
+  // ============ MODE B: FLAT LAYERED FALLBACK (for legacy Mermaid without subgraphs) ============
+  const hasExplicitZones = true;
+  const flat = runSugiyamaLayers(realNodes, validEdges, visMap, isVertical, {
+    padX: 24, padTop: 44, padBot: 24, zonePadX: 12, zonePadY: 12,
+    gapMain: isVertical ? 54 : 52, gapCrossReal: isVertical ? 20 : 18,
+  });
+  const autoZones = [];
+  if (hasExplicitZones && flat.maxLayer >= 1) {
+    let prevTag = "";
+    flat.layers.forEach((col, c) => {
+      const real = col.filter(x => !x.isDummy);
+      if (!real.length) return;
+      const title = inferStageTitle(real, visMap, nodeById, c, prevTag);
+      prevTag = title.replace(/^\d+\s*/, "");
+      if (isVertical) autoZones.push({ x: 24, y: flat.colStart[c] - 24, w: flat.maxCross + 24, h: flat.colMainSize[c] + 34, label: title });
+      else autoZones.push({ x: flat.colStart[c] - 12, y: 20, w: flat.colMainSize[c] + 24, h: flat.maxCross + 48, label: title });
+    });
+  }
+  return {
+    mode: "flat",
+    realNodes, nodeById, visMap, validEdges, pos: flat.pos,
+    edgeChains: flat.edgeChains, backEdges: flat.backEdges,
+    colStart: flat.colStart, colMainSize: flat.colMainSize, gapMain: flat.gapMain,
+    autoZones, width: flat.width, height: flat.height, isVertical, effDir,
+  };
+}
+
+const CONTAINER_STYLES = {
+  external: {
+    fill: "var(--sdd-diag-ext-bg)", stroke: "var(--sdd-diag-ext-line)", dash: 'stroke-dasharray="6 4"',
+    accent: "var(--sdd-role-source)",
+    icon: `<circle cx="12" cy="12" r="9"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 3a15 15 0 0 1 4 9 15 15 0 0 1-4 9 15 15 0 0 1-4-9 15 15 0 0 1 4-9z"/>`,
+  },
+  system: {
+    fill: "var(--sdd-diag-sys-bg)", stroke: "var(--sdd-diag-sys-line)", dash: "",
+    accent: "var(--sdd-role-api)",
+    icon: `<rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><line x1="6" y1="6.5" x2="6.01" y2="6.5"/><line x1="6" y1="17.5" x2="6.01" y2="17.5"/>`,
+  },
+  client: {
+    fill: "var(--sdd-diag-cli-bg)", stroke: "var(--sdd-diag-cli-line)", dash: "",
+    accent: "var(--sdd-role-ui)",
+    icon: `<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>`,
+  },
+  layer: {
+    fill: "var(--sdd-diag-zone-bg)", stroke: "var(--sdd-diag-zone-line)", dash: 'stroke-dasharray="4 3"',
+    accent: "var(--sdd-muted)",
+    icon: "",
+  },
+};
+
+function buildFlowSvg(flow, flowKey, dirOverride) {
+  if (!flow || !flow.nodes || !flow.nodes.length) return { svg: "", width: 0, height: 0, meta: null };
+  const uid = `dg${++diagUid}`;
+  const g = layoutFlowGraph(flow, dirOverride);
+  const { realNodes, visMap, pos, width, height, isVertical } = g;
+
+  const edgeLabelSvg = (text, x, y, tone = "muted") => {
+    if (!text) return "";
+    const tw = Math.ceil(measureTextPx(text, 10, false) + 12);
+    const fill = tone === "warn" ? "var(--sdd-warn)" : "var(--sdd-ink-2)";
+    const stroke = tone === "warn" ? "var(--sdd-warn)" : "var(--sdd-line-strong)";
+    return `<g class="dg-elbl">
+      <rect x="${(x - tw / 2).toFixed(1)}" y="${(y - 8.5).toFixed(1)}" width="${tw}" height="17" rx="8.5" fill="var(--sdd-surface)" stroke="${stroke}" stroke-width="1"/>
+      <text x="${x.toFixed(1)}" y="${(y + 3.1).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="${fill}">${esc(text)}</text>
+    </g>`;
+  };
+
+  // Helper to allocate spread ports on nodes for a list of edge objects ({ from, to, peerFrom, peerTo })
+  const outPorts = {}, inPorts = {};
+  const addPort = (keyObj, srcId, dstId, srcPeer, dstPeer) => {
+    (outPorts[srcId] = outPorts[srcId] || []).push({ keyObj, peer: srcPeer });
+    (inPorts[dstId] = inPorts[dstId] || []).push({ keyObj, peer: dstPeer });
+  };
+  const portOffsetOut = new Map(), portOffsetIn = new Map();
+  const computePorts = () => {
+    const spread = (bucketMap, targetMap, axisKey) => {
+      Object.entries(bucketMap).forEach(([nid, list]) => {
+        list.sort((a, b) => (isVertical ? a.peer.cx - b.peer.cx : a.peer.cy - b.peer.cy));
+        const n = list.length;
+        if (n <= 1) { if (n === 1) targetMap.set(list[0].keyObj, 0); return; }
+        const maxSpan = Math.min(isVertical ? 44 : 20, (pos[nid][axisKey] || 54) * 0.42);
+        list.forEach((item, i) => targetMap.set(item.keyObj, -maxSpan / 2 + (maxSpan * i) / (n - 1)));
+      });
+    };
+    spread(outPorts, portOffsetOut, isVertical ? "w" : "h");
+    spread(inPorts, portOffsetIn, isVertical ? "w" : "h");
+  };
+
+  const portDots = [];
+  let zoneSvg = "", fwdSvg = "", backSvg = "";
+
+  const renderChainList = (chains) => {
+    const gutterBends = {};
+    chains.forEach((ec, ei) => {
+      const outOff = portOffsetOut.get(ec) || 0, inOff = portOffsetIn.get(ec) || 0;
+      for (let i = 0; i < ec.chain.length - 1; i++) {
+        const a = pos[ec.chain[i]], b = pos[ec.chain[i + 1]];
+        const aC = (isVertical ? a.cx : a.cy) + (i === 0 ? outOff : 0);
+        const bC = (isVertical ? b.cx : b.cy) + (i === ec.chain.length - 2 ? inOff : 0);
+        if (Math.abs(aC - bC) <= 1.5) continue;
+        const gk = `${ec.grpId || "flat"}:${a.layer}`;
+        (gutterBends[gk] = gutterBends[gk] || []).push({
+          key: `${ei}-${i}`, minC: Math.min(aC, bC), maxC: Math.max(aC, bC),
+          mid: ec.colStart[a.layer] + ec.colMainSize[a.layer] + ec.gapMain / 2,
+          gap: ec.gapMain,
+        });
+      }
+    });
+    const gutterPos = {};
+    Object.values(gutterBends).forEach(list => {
+      list.sort((a, b) => (a.minC - b.minC) || (a.maxC - b.maxC));
+      const n = list.length;
+      const step = Math.min(5.5, Math.max(12, list[0].gap - 20) / Math.max(1, n));
+      list.forEach((it, idx) => { gutterPos[it.key] = it.mid + (idx - (n - 1) / 2) * step; });
+    });
+
+    return chains.map((ec, ei) => {
+      const { edge, chain } = ec;
+      const outOff = portOffsetOut.get(ec) || 0, inOff = portOffsetIn.get(ec) || 0;
+      const pts = [];
+      for (let i = 0; i < chain.length - 1; i++) {
+        const a = pos[chain[i]], b = pos[chain[i + 1]];
+        const ax = isVertical ? (a.cx + (i === 0 ? outOff : 0)) : (a.x + a.w);
+        const ay = isVertical ? (a.y + a.h) : (a.cy + (i === 0 ? outOff : 0));
+        const bx = isVertical ? (b.cx + (i === chain.length - 2 ? inOff : 0)) : (i === chain.length - 2 ? b.x - 3 : b.x);
+        const by = isVertical ? (i === chain.length - 2 ? b.y - 3 : b.y) : (b.cy + (i === chain.length - 2 ? inOff : 0));
+        if (i === 0) { pts.push({ x: ax, y: ay }); portDots.push({ x: ax, y: ay }); }
+        const gm = gutterPos[`${ei}-${i}`] ?? (ec.colStart[a.layer] + ec.colMainSize[a.layer] + ec.gapMain / 2);
+        if (isVertical) {
+          if (Math.abs(ax - bx) > 1.5) { pts.push({ x: ax, y: gm }); pts.push({ x: bx, y: gm }); }
+          pts.push({ x: bx, y: by });
+          if (i < chain.length - 2) pts.push({ x: b.cx, y: b.y + b.h });
+        } else {
+          if (Math.abs(ay - by) > 1.5) { pts.push({ x: gm, y: ay }); pts.push({ x: gm, y: by }); }
+          pts.push({ x: bx, y: by });
+          if (i < chain.length - 2) pts.push({ x: b.x + b.w, y: b.cy });
+        }
+      }
+      const d = buildRoundedOrthogonalPath(pts, 9);
+      const mid = Math.floor((pts.length - 1) / 2);
+      const lx = (pts[mid].x + pts[mid + 1].x) / 2;
+      const ly = (pts[mid].y + pts[mid + 1].y) / 2;
+      return `<g class="dg-edge" data-from="${esc(edge.from)}" data-to="${esc(edge.to)}">
+        <path class="dg-wire" d="${d}" fill="none" stroke="var(--sdd-diag-edge)" stroke-width="1.5" ${edge.dashed ? 'stroke-dasharray="5 4"' : ""} marker-end="url(#${uid}-arr)"/>
+        ${edge.label ? edgeLabelSvg(edge.label, lx, ly) : ""}
+      </g>`;
+    }).join("");
+  };
+
+  if (g.mode === "container") {
+    // Register ports for internal + cross-container forward edges together
+    g.allInternalChains.forEach(ec => addPort(ec, ec.chain[0], ec.chain[ec.chain.length - 1], pos[ec.chain[1]], pos[ec.chain[ec.chain.length - 2]]));
+    g.crossFwd.forEach(cf => addPort(cf, cf.edge.from, cf.edge.to, pos[cf.edge.to], pos[cf.edge.from]));
+    computePorts();
+
+    // 1. Render Container Boxes (Top-level first, nested layers on top)
+    zoneSvg = g.containers.map(c => {
+      const st = CONTAINER_STYLES[c.kind] || CONTAINER_STYLES.system;
+      if (c.isChild) {
+        return `<g class="dg-zone">
+          <rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="10" fill="${st.fill}" stroke="${st.stroke}" stroke-width="1" ${st.dash}/>
+          <text x="${c.x + 10}" y="${c.y + 15}" font-size="10" font-weight="700" fill="var(--sdd-muted)">${esc(c.label)}</text>
+        </g>`;
+      }
+      const parts = String(c.label || "").split(/\s*·\s*/);
+      const mainLbl = parts[0] || c.label;
+      const subLbl = parts.slice(1).join(" · ");
+      const headerDiv = c.kind !== "external"
+        ? `<line x1="${c.x + 1}" y1="${c.y + 32}" x2="${c.x + c.w - 1}" y2="${c.y + 32}" stroke="${st.stroke}" stroke-width="1" opacity="0.65"/>`
+        : "";
+      const subSvg = subLbl
+        ? `<text x="${c.x + c.w - 12}" y="${c.y + 20.5}" text-anchor="end" font-family="var(--sdd-mono)" font-size="10" font-weight="600" fill="var(--sdd-muted)">${esc(subLbl)}</text>`
+        : "";
+      return `<g class="dg-zone">
+        <rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="13" fill="${st.fill}" stroke="${st.stroke}" stroke-width="1.2" ${st.dash}/>
+        ${headerDiv}
+        <svg x="${c.x + 12}" y="${c.y + 10}" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="${st.accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${st.icon}</svg>
+        <text x="${c.x + 31}" y="${c.y + 20.5}" font-size="11.5" font-weight="700" fill="var(--sdd-ink)">${esc(mainLbl)}</text>
+        ${subSvg}
+      </g>`;
+    }).join("");
+
+    // 2. Internal container edges
+    const intSvg = renderChainList(g.allInternalChains);
+
+    // 3. Cross-container adjacent edges with dedicated corridor lanes & anti-overlap protocol pills
+    const corrBuckets = {};
+    g.crossFwd.forEach((cf, idx) => {
+      const a = pos[cf.edge.from], b = pos[cf.edge.to];
+      const outOff = portOffsetOut.get(cf) || 0, inOff = portOffsetIn.get(cf) || 0;
+      const aC = (isVertical ? a.cx : a.cy) + outOff;
+      const bC = (isVertical ? b.cx : b.cy) + inOff;
+      const key = `${cf.gA.macroLayer}->${cf.gB.macroLayer}`;
+      (corrBuckets[key] = corrBuckets[key] || []).push({ idx, cf, aC, bC, minC: Math.min(aC, bC), maxC: Math.max(aC, bC) });
+    });
+    const corrPos = {};
+    Object.values(corrBuckets).forEach(list => {
+      const first = list[0].cf;
+      const edgeStart = isVertical ? (first.gA.y + first.gA.h) : (first.gA.x + first.gA.w);
+      const edgeEnd = isVertical ? first.gB.y : first.gB.x;
+      const mid = (edgeStart + edgeEnd) / 2;
+      list.sort((a, b) => (a.minC - b.minC) || (a.maxC - b.maxC));
+      const n = list.length;
+      const step = Math.min(7, Math.max(16, (edgeEnd - edgeStart) * 0.45) / Math.max(1, n));
+      list.forEach((it, i) => { corrPos[it.idx] = { gm: mid + (i - (n - 1) / 2) * step, mid }; });
+    });
+
+    const crossSvg = g.crossFwd.map((cf, idx) => {
+      const { edge, gA, gB } = cf;
+      const a = pos[edge.from], b = pos[edge.to];
+      const outOff = portOffsetOut.get(cf) || 0, inOff = portOffsetIn.get(cf) || 0;
+      const ax = isVertical ? (a.cx + outOff) : (a.x + a.w);
+      const ay = isVertical ? (a.y + a.h) : (a.cy + outOff);
+      const bx = isVertical ? (b.cx + inOff) : (b.x - 3);
+      const by = isVertical ? (b.y - 3) : (b.cy + inOff);
+      portDots.push({ x: ax, y: ay });
+      const { gm, mid } = corrPos[idx];
+      let pts;
+      let lx, ly;
+      if (isVertical) {
+        const srcBlocked = realNodes.some(n => {
+          if (n.id === edge.from || n.id === edge.to) return false;
+          const p = pos[n.id];
+          return p.grpId === a.grpId && p.y > ay - 2 && p.y < gA.y + gA.h && ax >= p.x - 4 && ax <= p.x + p.w + 4;
+        });
+        if (srcBlocked) {
+          const escX = gA.x + gA.w - 9;
+          pts = [{ x: a.x + a.w, y: a.cy }, { x: escX, y: a.cy }, { x: escX, y: gm }, { x: bx, y: gm }, { x: bx, y: by }];
+          lx = (escX + bx) / 2;
+          ly = gm;
+        } else {
+          pts = Math.abs(ax - bx) > 1.5
+            ? [{ x: ax, y: ay }, { x: ax, y: gm }, { x: bx, y: gm }, { x: bx, y: by }]
+            : [{ x: ax, y: ay }, { x: bx, y: by }];
+          lx = Math.abs(ax - bx) > 1.5 ? (ax + bx) / 2 : ax;
+          ly = mid;
+        }
+      } else {
+        const srcBlocked = realNodes.some(n => {
+          if (n.id === edge.from || n.id === edge.to) return false;
+          const p = pos[n.id];
+          return p.grpId === a.grpId && p.x > ax - 2 && p.x < gA.x + gA.w && ay >= p.y - 4 && ay <= p.y + p.h + 4;
+        });
+        if (srcBlocked) {
+          const escY = gA.y + gA.h - 8;
+          pts = [{ x: a.cx, y: a.y + a.h }, { x: a.cx, y: escY }, { x: gm, y: escY }, { x: gm, y: by }, { x: bx, y: by }];
+          lx = mid;
+          ly = (escY + by) / 2;
+        } else {
+          pts = Math.abs(ay - by) > 1.5
+            ? [{ x: ax, y: ay }, { x: gm, y: ay }, { x: gm, y: by }, { x: bx, y: by }]
+            : [{ x: ax, y: ay }, { x: bx, y: by }];
+          lx = mid;
+          ly = Math.abs(ay - by) > 1.5 ? (ay + by) / 2 : ay;
+        }
+      }
+      return `<g class="dg-edge" data-from="${esc(edge.from)}" data-to="${esc(edge.to)}">
+        <path class="dg-wire" d="${buildRoundedOrthogonalPath(pts, 9)}" fill="none" stroke="var(--sdd-diag-edge)" stroke-width="1.6" ${edge.dashed ? 'stroke-dasharray="5 4"' : ""} marker-end="url(#${uid}-arr)"/>
+        ${edge.label ? edgeLabelSvg(edge.label, lx, ly) : ""}
+      </g>`;
+    }).join("");
+
+    fwdSvg = intSvg + crossSvg;
+
+    // 4. Outer skip-container or backward edges
+    const maxYAll = Math.max(...g.containers.map(c => c.y + c.h), ...realNodes.map(n => pos[n.id].y + pos[n.id].h));
+    const maxXAll = Math.max(...g.containers.map(c => c.x + c.w), ...realNodes.map(n => pos[n.id].x + pos[n.id].w));
+    const outerList = [
+      ...g.crossOuter.map(co => ({ edge: co.edge, isBack: co.isBack })),
+      ...g.allInternalBacks.map(ib => ({ edge: ib.edge, isBack: true })),
+    ];
+    backSvg = outerList.map((item, idx) => {
+      const a = pos[item.edge.from], b = pos[item.edge.to];
+      if (!a || !b) return "";
+      const tone = item.isBack ? "warn" : "muted";
+      const stroke = item.isBack ? "var(--sdd-warn)" : "var(--sdd-diag-edge)";
+      const marker = item.isBack ? `url(#${uid}-arr-warn)` : `url(#${uid}-arr)`;
+      if (isVertical) {
+        const rx = maxXAll + 22 + idx * 24;
+        const pts = [{ x: a.x + a.w, y: a.cy }, { x: rx, y: a.cy }, { x: rx, y: b.cy }, { x: b.x + b.w + 3, y: b.cy }];
+        return `<g class="dg-edge ${item.isBack ? "dg-back" : ""}" data-from="${esc(item.edge.from)}" data-to="${esc(item.edge.to)}">
+          <path class="dg-wire" d="${buildRoundedOrthogonalPath(pts, 10)}" fill="none" stroke="${stroke}" stroke-width="1.5" ${item.isBack || item.edge.dashed ? 'stroke-dasharray="5 4"' : ""} marker-end="${marker}"/>
+          ${item.edge.label ? edgeLabelSvg(item.edge.label, rx, (a.cy + b.cy) / 2, tone) : ""}
+        </g>`;
+      }
+      const by = maxYAll + 20 + idx * 24;
+      const pts = [{ x: a.cx, y: a.y + a.h }, { x: a.cx, y: by }, { x: b.cx, y: by }, { x: b.cx, y: b.y + b.h + 3 }];
+      return `<g class="dg-edge ${item.isBack ? "dg-back" : ""}" data-from="${esc(item.edge.from)}" data-to="${esc(item.edge.to)}">
+        <path class="dg-wire" d="${buildRoundedOrthogonalPath(pts, 10)}" fill="none" stroke="${stroke}" stroke-width="1.5" ${item.isBack || item.edge.dashed ? 'stroke-dasharray="5 4"' : ""} marker-end="${marker}"/>
+        ${item.edge.label ? edgeLabelSvg(item.edge.label, (a.cx + b.cx) / 2, by, tone) : ""}
+      </g>`;
+    }).join("");
+  } else {
+    // Legacy flat layout without subgraphs
+    const flatChains = g.edgeChains.map(ec => ({ ...ec, colStart: g.colStart, colMainSize: g.colMainSize, gapMain: g.gapMain }));
+    flatChains.forEach(ec => addPort(ec, ec.chain[0], ec.chain[ec.chain.length - 1], pos[ec.chain[1]], pos[ec.chain[ec.chain.length - 2]]));
+    computePorts();
+
+    zoneSvg = g.autoZones.map(z => `<g class="dg-zone">
+      <rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="12" fill="var(--sdd-diag-zone-bg)" stroke="var(--sdd-diag-zone-line)" stroke-width="1"/>
+      <text x="${z.x + 12}" y="${z.y + 15.5}" font-family="var(--sdd-mono)" font-size="10" font-weight="700" fill="var(--sdd-muted)" letter-spacing="0.04em">${esc(z.label)}</text>
+    </g>`).join("");
+
+    fwdSvg = renderChainList(flatChains);
+
+    const realMaxY = Math.max(...realNodes.map(n => pos[n.id].y + pos[n.id].h));
+    const realMaxX = Math.max(...realNodes.map(n => pos[n.id].x + pos[n.id].w));
+    backSvg = g.backEdges.map((edge, idx) => {
+      const a = pos[edge.from], b = pos[edge.to];
+      if (!a || !b) return "";
+      if (isVertical) {
+        const rx = realMaxX + 26 + idx * 24;
+        const pts = [{ x: a.x + a.w, y: a.cy }, { x: rx, y: a.cy }, { x: rx, y: b.cy }, { x: b.x + b.w + 3, y: b.cy }];
+        return `<g class="dg-edge dg-back" data-from="${esc(edge.from)}" data-to="${esc(edge.to)}">
+          <path class="dg-wire" d="${buildRoundedOrthogonalPath(pts, 10)}" fill="none" stroke="var(--sdd-warn)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#${uid}-arr-warn)"/>
+          ${edge.label ? edgeLabelSvg(edge.label, rx, (a.cy + b.cy) / 2, "warn") : ""}
+        </g>`;
+      }
+      const by = realMaxY + 24 + idx * 24;
+      const pts = [{ x: a.cx, y: a.y + a.h }, { x: a.cx, y: by }, { x: b.cx, y: by }, { x: b.cx, y: b.y + b.h + 3 }];
+      return `<g class="dg-edge dg-back" data-from="${esc(edge.from)}" data-to="${esc(edge.to)}">
+        <path class="dg-wire" d="${buildRoundedOrthogonalPath(pts, 10)}" fill="none" stroke="var(--sdd-warn)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#${uid}-arr-warn)"/>
+        ${edge.label ? edgeLabelSvg(edge.label, (a.cx + b.cx) / 2, by, "warn") : ""}
+      </g>`;
+    }).join("");
+  }
+
+  const portDotSvg = portDots.map(pt =>
+    `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="2.3" fill="var(--sdd-diag-port)" opacity="0.72"/>`
+  ).join("");
+
+  // Icon-First Minimal Architecture Component Cards
+  const nSvg = realNodes.map(n => {
+    const p = pos[n.id], v = visMap[n.id];
+    const iconBoxY = p.y + (p.h - 28) / 2;
+    const iconSvg = `<rect x="${p.x + 11}" y="${iconBoxY.toFixed(1)}" width="28" height="28" rx="7" fill="${v.roleMeta.bg}"/>
+      <svg x="${p.x + 18}" y="${(iconBoxY + 7).toFixed(1)}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${v.roleMeta.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${v.roleMeta.icon}</svg>`;
+
+    const opGlyph = v.changeOp ? (() => {
+      const m = { NEW: ["+", "var(--sdd-ok)", "var(--sdd-ok-bg)"], MOD: ["~", "var(--sdd-accent)", "var(--sdd-accent-bg)"], DEL: ["−", "var(--sdd-err)", "var(--sdd-err-bg)"] }[v.changeOp] || ["~", "var(--sdd-accent)", "var(--sdd-accent-bg)"];
+      const bx = p.x + p.w - 22, by = p.y + 7;
+      return `<rect x="${bx}" y="${by}" width="15" height="15" rx="4" fill="${m[2]}"/>
+        <text x="${bx + 7.5}" y="${by + 11.2}" text-anchor="middle" font-family="var(--sdd-mono)" font-size="11" font-weight="700" fill="${m[1]}">${m[0]}</text>`;
+    })() : ((v.planTag || n.plan_id) ? (() => {
+      const tag = v.planTag || n.plan_id;
+      const bx = p.x + p.w - 34, by = p.y + 7;
+      return `<rect x="${bx}" y="${by}" width="27" height="15" rx="4" fill="var(--sdd-role-plan-bg)"/>
+        <text x="${bx + 13.5}" y="${by + 10.6}" text-anchor="middle" font-family="var(--sdd-mono)" font-size="9.5" font-weight="700" fill="var(--sdd-role-plan)">${esc(tag)}</text>`;
+    })() : "");
+
+    const textBlockH = v.primaryLines.length * 17 + (v.subLines.length ? 3 + v.subLines.length * 14 : 0);
+    let curY = p.y + (p.h - textBlockH) / 2 + 12.5;
+    const primarySvg = v.primaryLines.map((line, i) =>
+      `<text x="${p.x + 48}" y="${(curY + i * 17).toFixed(1)}" font-size="12.5" font-weight="600" ${v.primaryMono ? 'font-family="var(--sdd-mono)"' : ""} fill="var(--sdd-ink)">${esc(line)}</text>`
+    ).join("");
+    const subStartY = curY + v.primaryLines.length * 17 + 1;
+    const subSvg = v.subLines.map((line, i) =>
+      `<text x="${p.x + 48}" y="${(subStartY + i * 14).toFixed(1)}" font-size="11" font-weight="500" ${v.subMono ? 'font-family="var(--sdd-mono)"' : ""} fill="var(--sdd-muted)">${esc(line)}</text>`
+    ).join("");
+
+    const tipFiles = (n.files && n.files.length) ? n.files.join(", ") : (n.file || "");
+    return `<g class="dg-node" data-nid="${esc(n.id)}">
+      <title>${esc(n.label)}${tipFiles ? " · " + esc(tipFiles) : ""}</title>
+      <rect class="dg-box" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="9" fill="var(--sdd-svg-node-bg)" stroke="var(--sdd-svg-node-stroke)" stroke-width="1.2" filter="url(#${uid}-sh)"/>
+      ${iconSvg}
+      ${opGlyph}
+      ${primarySvg}
+      ${subSvg}
+    </g>`;
+  }).join("");
+
+  const svg = `<svg class="dg-svg" data-flow-key="${esc(flowKey)}" data-uid="${uid}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
+    <defs>
+      <filter id="${uid}-sh" x="-8%" y="-10%" width="116%" height="126%">
+        <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#000000" flood-opacity="0.14"/>
+      </filter>
+      <marker id="${uid}-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+        <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--sdd-diag-edge)"/>
+      </marker>
+      <marker id="${uid}-arr-hi" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+        <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--sdd-accent)"/>
+      </marker>
+      <marker id="${uid}-arr-warn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+        <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--sdd-warn)"/>
+      </marker>
+    </defs>
+    ${zoneSvg}${fwdSvg}${backSvg}${portDotSvg}${nSvg}
+  </svg>`;
+
+  return { svg, width, height, meta: g };
+}
+
+function formatNodeInspectorHtml(node, meta) {
+  if (!node) return "";
+  const v = meta.visMap[node.id];
+  const upstream = meta.validEdges.filter(e => e.to === node.id).length;
+  const downstream = meta.validEdges.filter(e => e.from === node.id).length;
+  const opChip = node.change_op
+    ? `<span class="chip ${node.change_op === "NEW" ? "chip-ok" : node.change_op === "DEL" ? "chip-err" : "chip-acc"}">${node.change_op}</span>`
+    : "";
+  const fList = (node.files && node.files.length) ? node.files : (node.file ? [node.file] : []);
+  const fileHtml = fList.length
+    ? fList.slice(0, 3).map(f => `<code>${esc(f)}</code>`).join(" ") + (fList.length > 3 ? `<span>+${fList.length - 3}</span>` : "")
+    : "";
+  const symsHtml = (node.symbols && node.symbols.length)
+    ? `<div class="flow-insp-syms">${node.symbols.slice(0, 4).map(s =>
+        `<span><span class="co-kind kind-${esc(s.kind || "fn")}">${esc(s.kind || "fn")}</span><code>${esc(s.name)}</code></span>`
+      ).join("")}${node.symbols.length > 4 ? `<span>+${node.symbols.length - 4}</span>` : ""}</div>`
+    : "";
+  const planBtn = node.plan_id
+    ? `<button type="button" class="crumb-link" data-jump-plan="${esc(node.plan_id)}">${esc(node.plan_id)} ${ICO.arrowR}</button>`
+    : "";
+  return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span style="width:8px;height:8px;border-radius:2px;background:${v.roleMeta.color};display:inline-block;"></span>
+      <strong>${esc(node.label.replace(/\n/g, " · "))}</strong>
+      ${opChip}${fileHtml}${symsHtml}
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;font-family:var(--sdd-mono);font-size:11.5px;">
+      <span>← ${upstream} · ${downstream} →</span>
+      ${planBtn}
+    </div>`;
+}
+
+function attachDiagramInteractions(svgEl, flow, meta, inspectorEl) {
+  if (!svgEl || !meta) return;
+  const outMap = {}, inMap = {};
+  meta.validEdges.forEach(e => {
+    (outMap[e.from] = outMap[e.from] || []).push(e);
+    (inMap[e.to] = inMap[e.to] || []).push(e);
+  });
+  let pinnedId = null;
+  const uid = svgEl.dataset.uid || "";
+
+  const setEdgeMarker = (edgeEl, hi) => {
+    if (!uid || edgeEl.classList.contains("dg-back")) return;
+    const wire = edgeEl.querySelector("path.dg-wire");
+    if (wire) wire.setAttribute("marker-end", `url(#${uid}-${hi ? "arr-hi" : "arr"})`);
+  };
+
+  const setHighlight = (nid) => {
+    if (!nid) {
+      svgEl.classList.remove("dg-tracing");
+      svgEl.querySelectorAll(".dg-hi, .dg-active").forEach(el => el.classList.remove("dg-hi", "dg-active"));
+      svgEl.querySelectorAll(".dg-edge").forEach(el => setEdgeMarker(el, false));
+      if (inspectorEl) { inspectorEl.innerHTML = ""; inspectorEl.classList.remove("active"); }
+      return;
+    }
+    const reachNodes = new Set([nid]), reachEdges = new Set();
+    const qF = [nid];
+    while (qF.length) {
+      const u = qF.shift();
+      for (const e of (outMap[u] || [])) {
+        reachEdges.add(`${e.from}-->${e.to}`);
+        if (!reachNodes.has(e.to)) { reachNodes.add(e.to); qF.push(e.to); }
+      }
+    }
+    const qB = [nid], visB = new Set([nid]);
+    while (qB.length) {
+      const v = qB.shift();
+      for (const e of (inMap[v] || [])) {
+        reachEdges.add(`${e.from}-->${e.to}`);
+        if (!visB.has(e.from)) { visB.add(e.from); reachNodes.add(e.from); qB.push(e.from); }
+      }
+    }
+    svgEl.classList.add("dg-tracing");
+    svgEl.querySelectorAll(".dg-node").forEach(el => {
+      const id = el.dataset.nid;
+      el.classList.toggle("dg-hi", reachNodes.has(id));
+      el.classList.toggle("dg-active", id === nid);
+    });
+    svgEl.querySelectorAll(".dg-edge").forEach(el => {
+      const hi = reachEdges.has(`${el.dataset.from}-->${el.dataset.to}`);
+      el.classList.toggle("dg-hi", hi);
+      setEdgeMarker(el, hi);
+    });
+    if (inspectorEl) {
+      inspectorEl.innerHTML = formatNodeInspectorHtml(meta.nodeById[nid], meta);
+      inspectorEl.classList.add("active");
+      const jumpBtn = inspectorEl.querySelector("[data-jump-plan]");
+      if (jumpBtn) jumpBtn.onclick = () => { closeDiagramModal(); navigate(jumpBtn.dataset.jumpPlan); };
+    }
+  };
+
+  svgEl.querySelectorAll(".dg-node").forEach(el => {
+    const nid = el.dataset.nid;
+    el.addEventListener("mouseenter", () => { if (!pinnedId) setHighlight(nid); });
+    el.addEventListener("mouseleave", () => { if (!pinnedId) setHighlight(null); });
+    el.addEventListener("click", (e) => {
+      if (dmState && dmState.moved) { dmState.moved = false; return; }
+      e.stopPropagation();
+      pinnedId = pinnedId === nid ? null : nid;
+      setHighlight(pinnedId);
+    });
+  });
+  svgEl.addEventListener("click", () => {
+    if (dmState && dmState.moved) { dmState.moved = false; return; }
+    if (pinnedId) { pinnedId = null; setHighlight(null); }
+  });
+}
+
+function renderFlowCard(flow, flowKey) {
+  if (!flow || !flow.nodes || !flow.nodes.length) return "";
+  const dir = flowDirectionOverride[flowKey] || flow.direction || "LR";
+  const built = buildFlowSvg(flow, flowKey, dir);
+  activeFlows[flowKey] = { flow, built, dir };
+  const title = flow.title || "架构流";
+  return `<div class="flow-card" data-flow-card="${esc(flowKey)}">
+    <div class="flow-head">
+      <span class="flow-title">${esc(title)}</span>
+      <div class="flow-actions">
+        <button type="button" class="ico-btn" data-orient-flow="${esc(flowKey)}" title="切换横向 (LR) / 纵向 (TD)">${ICO.orient}</button>
+        <button type="button" class="ico-btn" data-expand-flow="${esc(flowKey)}" title="全屏放大（滚轮缩放 / 拖拽平移）">${ICO.expand}</button>
+      </div>
+    </div>
+    <div class="flow-stage" data-flow-stage="${esc(flowKey)}" title="双击全屏放大">${built.svg}</div>
+    <div class="flow-inspector" data-flow-insp="${esc(flowKey)}"></div>
+  </div>`;
+}
+
+function refreshInlineFlowCard(flowKey) {
+  const card = document.querySelector(`[data-flow-card="${flowKey}"]`);
+  const rec = activeFlows[flowKey];
+  if (!card || !rec) return;
+  const dir = flowDirectionOverride[flowKey] || rec.flow.direction || "LR";
+  const built = buildFlowSvg(rec.flow, flowKey, dir);
+  rec.built = built;
+  rec.dir = dir;
+  const stage = card.querySelector("[data-flow-stage]");
+  const insp = card.querySelector("[data-flow-insp]");
+  if (stage) stage.innerHTML = built.svg;
+  if (insp) { insp.innerHTML = ""; insp.classList.remove("active"); }
+  attachDiagramInteractions(card.querySelector("svg.dg-svg"), rec.flow, built.meta, insp);
+}
+
+function bindFlowCards() {
+  document.querySelectorAll("[data-flow-card]").forEach(card => {
+    const key = card.dataset.flowCard;
+    const rec = activeFlows[key];
+    if (!rec) return;
+    attachDiagramInteractions(card.querySelector("svg.dg-svg"), rec.flow, rec.built.meta, card.querySelector("[data-flow-insp]"));
+    const expBtn = card.querySelector("[data-expand-flow]");
+    if (expBtn) expBtn.onclick = () => openDiagramModal(key);
+    const oriBtn = card.querySelector("[data-orient-flow]");
+    if (oriBtn) oriBtn.onclick = () => {
+      const cur = flowDirectionOverride[key] || rec.flow.direction || "LR";
+      flowDirectionOverride[key] = (cur === "TD" || cur === "TB") ? "LR" : "TD";
+      refreshInlineFlowCard(key);
+    };
+    const stage = card.querySelector("[data-flow-stage]");
+    if (stage) stage.ondblclick = () => openDiagramModal(key);
+  });
+}
+
+// ---------------- Fullscreen Pan & Zoom Modal ----------------
+const dmEl = document.getElementById("diag-modal");
+const dmStage = document.getElementById("dm-stage");
+const dmViewport = document.getElementById("dm-viewport");
+const dmTitle = document.getElementById("dm-title");
+const dmFoot = document.getElementById("dm-foot");
+const dmResetBtn = document.getElementById("dm-reset");
+
+let dmState = { flowKey: "", scale: 1, tx: 0, ty: 0, w: 800, h: 400, dragging: false, startX: 0, startY: 0, origTx: 0, origTy: 0, moved: false };
+
+function updateDiagramTransform() {
+  dmViewport.style.transform = `translate(${dmState.tx.toFixed(1)}px, ${dmState.ty.toFixed(1)}px) scale(${dmState.scale.toFixed(4)})`;
+  dmResetBtn.textContent = `${Math.round(dmState.scale * 100)}%`;
+}
+function fitDiagramModal() {
+  const rect = dmStage.getBoundingClientRect();
+  if (!rect.width || !rect.height || !dmState.w || !dmState.h) return;
+  const pad = 40;
+  const s = Math.min((rect.width - pad * 2) / dmState.w, (rect.height - pad * 2) / dmState.h, 1.35);
+  dmState.scale = Math.max(0.25, s);
+  dmState.tx = (rect.width - dmState.w * dmState.scale) / 2;
+  dmState.ty = (rect.height - dmState.h * dmState.scale) / 2;
+  updateDiagramTransform();
+}
+function zoomDiagramAt(newScale, clientX, clientY) {
+  const clamped = Math.max(0.22, Math.min(4.5, newScale));
+  const rect = dmStage.getBoundingClientRect();
+  const px = clientX - rect.left, py = clientY - rect.top;
+  const ratio = clamped / dmState.scale;
+  dmState.tx = px - (px - dmState.tx) * ratio;
+  dmState.ty = py - (py - dmState.ty) * ratio;
+  dmState.scale = clamped;
+  updateDiagramTransform();
+}
+function zoomDiagramBy(factor) {
+  const rect = dmStage.getBoundingClientRect();
+  zoomDiagramAt(dmState.scale * factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
+}
+function setDiagramZoomCentered(targetScale) {
+  const rect = dmStage.getBoundingClientRect();
+  zoomDiagramAt(targetScale, rect.left + rect.width / 2, rect.top + rect.height / 2);
+}
+function renderModalDiagram(flowKey) {
+  const rec = activeFlows[flowKey];
+  if (!rec) return;
+  const dir = flowDirectionOverride[flowKey] || rec.flow.direction || "LR";
+  const fresh = buildFlowSvg(rec.flow, flowKey + "-modal", dir);
+  dmState.flowKey = flowKey;
+  dmState.w = fresh.width;
+  dmState.h = fresh.height;
+  dmTitle.textContent = rec.flow.title || "架构流";
+  dmViewport.innerHTML = fresh.svg;
+  dmFoot.innerHTML = "";
+  dmFoot.classList.remove("active");
+  attachDiagramInteractions(dmViewport.querySelector("svg.dg-svg"), rec.flow, fresh.meta, dmFoot);
+  requestAnimationFrame(fitDiagramModal);
+}
+function openDiagramModal(flowKey) {
+  if (!activeFlows[flowKey]) return;
+  dmEl.classList.add("open");
+  renderModalDiagram(flowKey);
+}
+function closeDiagramModal() { dmEl.classList.remove("open"); }
+
+document.getElementById("dm-close").onclick = closeDiagramModal;
+document.getElementById("dm-in").onclick = () => zoomDiagramBy(1.22);
+document.getElementById("dm-out").onclick = () => zoomDiagramBy(0.82);
+document.getElementById("dm-fit").onclick = fitDiagramModal;
+dmResetBtn.onclick = () => setDiagramZoomCentered(1);
+document.getElementById("dm-orient").onclick = () => {
+  const key = dmState.flowKey;
+  const rec = activeFlows[key];
+  if (!rec) return;
+  const cur = flowDirectionOverride[key] || rec.flow.direction || "LR";
+  flowDirectionOverride[key] = (cur === "TD" || cur === "TB") ? "LR" : "TD";
+  refreshInlineFlowCard(key);
+  renderModalDiagram(key);
+};
+
+dmStage.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  zoomDiagramAt(dmState.scale * Math.exp(-e.deltaY * 0.0014), e.clientX, e.clientY);
+}, { passive: false });
+dmStage.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+  dmState.dragging = true; dmState.moved = false;
+  dmState.startX = e.clientX; dmState.startY = e.clientY;
+  dmState.origTx = dmState.tx; dmState.origTy = dmState.ty;
+  dmStage.classList.add("panning");
+  if (dmStage.setPointerCapture) dmStage.setPointerCapture(e.pointerId);
+});
+dmStage.addEventListener("pointermove", (e) => {
+  if (!dmState.dragging) return;
+  const dx = e.clientX - dmState.startX, dy = e.clientY - dmState.startY;
+  if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dmState.moved = true;
+  dmState.tx = dmState.origTx + dx; dmState.ty = dmState.origTy + dy;
+  updateDiagramTransform();
+});
+const endPan = (e) => {
+  if (!dmState.dragging) return;
+  dmState.dragging = false;
+  dmStage.classList.remove("panning");
+  if (dmStage.releasePointerCapture && e && e.pointerId !== undefined) {
+    try { dmStage.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+  }
+};
+dmStage.addEventListener("pointerup", endPan);
+dmStage.addEventListener("pointercancel", endPan);
+dmStage.addEventListener("dblclick", fitDiagramModal);
+window.addEventListener("resize", () => { if (dmEl.classList.contains("open")) fitDiagramModal(); });
+window.addEventListener("keydown", (e) => {
+  if (dmEl.classList.contains("open")) {
+    if (e.key === "Escape") closeDiagramModal();
+    else if (e.key === "+" || e.key === "=") zoomDiagramBy(1.22);
+    else if (e.key === "-" || e.key === "_") zoomDiagramBy(0.82);
+    else if (e.key === "0") fitDiagramModal();
+    else if (e.key === "1") setDiagramZoomCentered(1);
+    return;
+  }
+  if (!lbEl.classList.contains("open")) return;
+  if (e.key === "Escape") closeLightbox();
+  else if (e.key === "ArrowLeft") document.getElementById("lb-prev").click();
+  else if (e.key === "ArrowRight") document.getElementById("lb-next").click();
+});
+
+// ======================= SIDEBAR & SHARED BLOCKS =======================
+let currentRoute = "index";
+let showAllOutlineFiles = false;
+
+function renderSidebar() {
+  const apSt = (DATA.approval && DATA.approval.Status) || (DATA.meta && DATA.meta.Status) || "Pending";
+  const vSt = (DATA.verify && DATA.verify.overall) || "Not run";
+  document.getElementById("rail-head").innerHTML = `
+    <div class="iter-name">${esc(DATA.iteration)}</div>
+    <div class="status-line">
+      <span><span class="dot dot-${dotTone(apSt)}"></span> ${esc(apSt)}</span>
+      <span><span class="dot dot-${dotTone(vSt)}"></span> ${esc(vSt)}</span>
+    </div>`;
+  document.getElementById("cnt-reqs").textContent = `${(DATA.stats && DATA.stats.requirements) || 0}R`;
+
+  document.getElementById("rail-plans").innerHTML = (DATA.plans || []).map(p => {
+    const tasks = p.tasks || [];
+    const done = tasks.filter(t => t.done).length;
+    return `<button class="nav-item ${currentRoute === p.id ? "active" : ""}" data-route="${esc(p.id)}">
+      <span class="nav-left"><span class="nav-id">${esc(p.id)}</span><span>${esc(p.short_title || p.title || p.id)}</span></span>
+      <span class="nav-cnt">${done}/${tasks.length}</span>
+    </button>`;
+  }).join("");
+
+  const g = DATA.git || {};
+  const blSteps = [];
+  blSteps.push(`<div class="bl-step"><div class="bl-t">B0 · ${esc(g.base_branch || "main")}</div><div>${esc(g.base_commit || "UNBORN")}</div></div>`);
+  for (const b of (g.baselines || [])) {
+    blSteps.push(`<div class="bl-step ${b.kind === "baseline" ? "done" : ""}"><div class="bl-t">${esc(b.id)} · ${esc(b.short_commit)}</div><div>${esc(b.plans || b.target || "")}</div></div>`);
+  }
+  blSteps.push(`<div class="bl-step now"><div class="bl-t">${esc(g.declared_branch || "未绑定分支")}</div><div>${(DATA.stats && DATA.stats.tasks_done) || 0}/${(DATA.stats && DATA.stats.tasks_total) || 0} Tasks</div></div>`);
+  document.getElementById("rail-baselines").innerHTML = blSteps.join("");
+
+  document.querySelectorAll("[data-route]").forEach(el => {
+    el.classList.toggle("active", el.dataset.route === currentRoute);
+    el.onclick = () => navigate(el.dataset.route);
+  });
+}
+
+function renderDecisionSection(openList, confirmedList) {
+  const opens = openList || [], confs = confirmedList || [];
+  let out = "";
+  if (opens.length) {
+    out += opens.map(d => `<div class="card" style="border-left:3px solid var(--sdd-warn);margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px;">
+        <strong>${esc(d.id)} · ${esc(d.question)}</strong>
+        <span class="chip chip-warn">待拍板</span>
+      </div>
+      ${d.options ? `<div style="font-size:13px;color:var(--sdd-ink-2);">${fmt(d.options)}</div>` : ""}
+      ${d.recommendation ? `<div style="font-size:12.5px;color:var(--sdd-muted);margin-top:4px;">推荐：${fmt(d.recommendation)}</div>` : ""}
+    </div>`).join("");
+  }
+  if (confs.length) {
+    out += `<div class="acc-group">
+      <details class="acc-item">
+        <summary>
+          <span><span class="dot dot-ok" style="margin-right:7px;"></span><strong>已确认 ${confs.length} 项决策</strong> <span style="color:var(--sdd-muted);font-size:12px;">(${confs.map(c => c.id).join(", ")})</span></span>
+          <span style="font-size:12px;color:var(--sdd-accent);">▾</span>
+        </summary>
+        <div class="acc-body" style="display:flex;flex-direction:column;gap:9px;">
+          ${confs.map(c => `<div>
+            <div><strong>${esc(c.id)}</strong> · ${fmt(c.choice)} ${c.source ? `<span style="color:var(--sdd-muted);font-size:12px;">(${esc(c.source)})</span>` : ""}</div>
+            ${c.reason ? `<div style="color:var(--sdd-muted);margin-top:2px;">${fmt(c.reason)}</div>` : ""}
+          </div>`).join("")}
+        </div>
+      </details>
+    </div>`;
+  }
+  if (!opens.length && !confs.length) {
+    out = `<div class="card" style="color:var(--sdd-muted);font-size:13px;">无待决或历史决策。</div>`;
+  }
+  return out;
+}
+
+function renderRisksAccordion(risks) {
+  const list = risks || [];
+  if (!list.length) return `<div class="card" style="color:var(--sdd-muted);font-size:13px;">暂无显著风险。</div>`;
+  return `<div class="acc-group">${list.map(raw => {
+    const r = splitBullet(raw);
+    const sevCls = (r.sev === "高" || r.sev.toLowerCase() === "high") ? "chip-err" : (r.sev === "中" || r.sev.toLowerCase() === "medium") ? "chip-warn" : "chip-neu";
+    return `<details class="acc-item">
+      <summary>
+        <span style="display:flex;align-items:center;gap:8px;">
+          ${r.sev ? `<span class="chip ${sevCls}">${esc(r.sev)}</span>` : `<span class="dot dot-warn"></span>`}
+          <span>${esc(r.head)}</span>
+        </span>
+        <span style="font-size:12px;color:var(--sdd-muted);">▸</span>
+      </summary>
+      <div class="acc-body">${fmt(r.detail)}</div>
+    </details>`;
+  }).join("")}</div>`;
+}
+
+function renderCodeOutline(files) {
+  const listAll = files || [];
+  const coreFiles = listAll.filter(f => f.symbols && f.symbols.length);
+  const shown = showAllOutlineFiles || !coreFiles.length ? listAll : coreFiles;
+  const groups = {};
+  shown.forEach(f => {
+    const parts = String(f.path || "").split("/");
+    const dir = parts.length > 1 ? parts.slice(0, -1).join("/") + "/" : "./";
+    (groups[dir] = groups[dir] || []).push(f);
+  });
+  const flagChar = op => op === "NEW" ? "A" : op === "DEL" ? "D" : "M";
+
+  const dirsHtml = Object.entries(groups).map(([dir, list]) => `
+    <div class="co-dir">
+      <div class="co-dir-name">${esc(dir)}</div>
+      <div class="co-dir-items">
+        ${list.map(f => {
+          const fname = String(f.path || "").split("/").pop();
+          const hasSyms = f.symbols && f.symbols.length;
+          let symHtml = "";
+          if (hasSyms) {
+            if (f.symbols.some(s => s.desc)) {
+              symHtml = `<div class="co-syms">${f.symbols.map(s => `<div class="co-sym-line">
+                <span class="co-kind kind-${esc(s.kind || "fn")}">${esc(s.kind || "fn")}</span><span class="co-sym-name">${esc(s.name)}</span>${s.desc ? `<span class="co-sym-sep">—</span><span class="co-sym-desc">${fmt(s.desc)}</span>` : ""}
+              </div>`).join("")}</div>`;
+            } else {
+              symHtml = `<div class="co-syms"><div class="co-sym-line">${f.symbols.map(s => `<span class="co-kind kind-${esc(s.kind || "fn")}">${esc(s.kind || "fn")}</span><span class="co-sym-name">${esc(s.name)}</span>`).join(`<span class="co-sym-sep">·</span>`)}</div></div>`;
+            }
+          }
+          const op = f.op || "MOD";
+          return `<div class="co-file">
+            <div class="co-file-head">
+              <span class="git-flag flag-${esc(op)}" title="${esc(op)}">${flagChar(op)}</span>
+              <span class="co-fname ${hasSyms ? "" : "muted-file"}">${esc(fname)}</span>
+              ${f.role ? `<span class="co-frole">· ${esc(f.role)}</span>` : ""}
+            </div>
+            ${symHtml}
+          </div>`;
+        }).join("")}
+      </div>
+    </div>`).join("");
+
+  return `<div class="code-outline">
+    <div class="co-bar">
+      <span class="co-flags">
+        <span><strong class="flag-NEW">A</strong> 新增</span>
+        <span><strong class="flag-MOD">M</strong> 修改</span>
+        <span><strong class="flag-DEL">D</strong> 删除</span>
+      </span>
+      ${coreFiles.length && coreFiles.length < listAll.length ? `<div class="co-toggle">
+        <button id="co-core" type="button" class="${!showAllOutlineFiles ? "active" : ""}">核心 (${coreFiles.length})</button>
+        <button id="co-all" type="button" class="${showAllOutlineFiles ? "active" : ""}">全部 (${listAll.length})</button>
+      </div>` : ""}
+    </div>
+    <div class="co-body">${dirsHtml || '<div style="color:var(--sdd-muted);font-size:13px;">无文件变更记录</div>'}</div>
+  </div>`;
+}
+
+function renderTraceSummaryCard(trace, expanded = false) {
+  if (!trace || (!trace.events_count && !trace.sessions_total)) return "";
+  const tok = trace.tokens || {};
+  const fmtTok = (n) => {
+    const v = Number(n || 0);
+    if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
+    if (v >= 1e3) return `${(v / 1e3).toFixed(1)}k`;
+    return String(v);
+  };
+  const cmds = trace.commands || [];
+  const exts = trace.external_edits || [];
+  const files = trace.files_touched || [];
+  const sessions = trace.sessions || [];
+  const cmdFail = Number(trace.commands_failed || 0);
+  const cmdPass = Number(trace.commands_passed || 0);
+  const ledgerChip = trace.ledger_present
+    ? `<span class="chip chip-ok">已编译账本</span>`
+    : `<span class="chip chip-neu">实时分片</span>`;
+  const extChip = exts.length
+    ? `<span class="chip chip-warn">外部变更 ${exts.length}</span>`
+    : "";
+  const cmdChip = cmdFail > 0
+    ? `<span class="chip chip-err">${cmdPass} 通过 / ${cmdFail} 失败</span>`
+    : `<span class="chip chip-ok">${cmdPass} 命令通过</span>`;
+
+  const cmdsHtml = cmds.length
+    ? `<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+        ${cmds.slice(-8).map(c => {
+          const ok = c.exit_code === 0;
+          const chip = c.exit_code === null || c.exit_code === undefined
+            ? `<span class="chip chip-neu">done</span>`
+            : ok ? `<span class="chip chip-ok">exit 0</span>` : `<span class="chip chip-err">exit ${esc(c.exit_code)}</span>`;
+          const fresh = c.fresh === true ? `<span class="chip chip-acc">fresh</span>` : "";
+          return `<div class="chk-row" style="padding:7px 9px;">
+            <code>${esc(c.ev_id || "-")}</code>${chip}${fresh}
+            <div class="chk-main">
+              <div><code>${esc(c.command || "")}</code></div>
+              ${c.output_summary ? `<div class="chk-ev">${esc(c.output_summary)}</div>` : ""}
+            </div>
+          </div>`;
+        }).join("")}
+      </div>`
+    : "";
+
+  const extHtml = exts.length
+    ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--sdd-warn);background:var(--sdd-warn-bg);font-size:12px;">
+        <strong>检测到非 Agent 真空期变更 (${exts.length})：</strong>
+        ${exts.map(e => `<div style="margin-top:4px;"><code>${esc(e.ev_id || "-")}</code> · ${esc(e.ts || "")} · ${esc(e.summary || "")}</div>`).join("")}
+      </div>`
+    : "";
+
+  const sessHtml = expanded && sessions.length
+    ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;font-size:12px;">
+        ${sessions.map(s => `<div style="padding:5px 8px;border-radius:6px;background:var(--sdd-surface);border:1px solid var(--sdd-line);">
+          <code>${esc(String(s.session_id || "").slice(0, 12))}</code>
+          ${s.parent_session_id ? `<span class="chip chip-neu">child of ${esc(String(s.parent_session_id).slice(0, 8))}</span>` : `<span class="chip chip-acc">root</span>`}
+          <span style="color:var(--sdd-muted);margin-left:6px;">${esc(s.host || "-")} · ${esc(s.llm_calls || 0)} calls · ${fmtTok(s.input_tokens)} in / ${fmtTok(s.cache_read_tokens)} cache / ${fmtTok(s.output_tokens)} out</span>
+        </div>`).join("")}
+      </div>`
+    : "";
+
+  return `<div class="card" style="margin-top:12px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <div class="nar-label" style="margin:0;">${ICO.terminal} 原子执行账本 · Atomic Trace</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">${ledgerChip}${cmdChip}${extChip}</div>
+    </div>
+    <div class="meta-bar" style="margin-top:10px;">
+      <span class="meta-pill"><strong>${esc(trace.sessions_total || 0)}</strong> Sessions${trace.child_sessions ? ` (${esc(trace.child_sessions)} sub)` : ""}</span>
+      <span class="meta-pill"><strong>${esc(trace.events_count || 0)}</strong> Events</span>
+      <span class="meta-pill"><strong>${esc(files.length)}</strong> Files</span>
+      <span class="meta-pill"><strong>${fmtTok(tok.output_tokens)}</strong> Out / <strong>${fmtTok(tok.input_tokens)}</strong> In</span>
+    </div>
+    ${extHtml}
+    <details style="margin-top:9px;font-size:12.5px;" ${expanded ? "open" : ""}>
+      <summary style="cursor:pointer;color:var(--sdd-accent);">展开命令与事件索引 (${cmds.length} 条命令) ▾</summary>
+      ${sessHtml}
+      ${cmdsHtml || `<div style="margin-top:6px;color:var(--sdd-muted);">暂无命令记录。</div>`}
+      <div style="margin-top:8px;font-size:12px;color:var(--sdd-muted);">Agent 审计入口：<code>python .agents/scripts/sdd_trace.py summary|blame|timeline|query|show</code></div>
+    </details>
+  </div>`;
+}
+
+// ======================= LEVEL 1: ITERATION INDEX =======================
+function renderIndexPage() {
+  activeFlows = {};
+  const n = DATA.narrative || {}, reqs = DATA.requirements || [], s = DATA.stats || {};
+  const g1Reqs = reqs.filter(r => r.tier === "G1");
+  const g2Reqs = reqs.filter(r => r.tier !== "G1");
+
+  const planCardsHtml = (DATA.plans || []).map(p => {
+    const tasks = p.tasks || [], files = p.files || [], checks = p.checks || [];
+    const done = tasks.filter(t => t.done).length;
+    const keyFiles = files.filter(f => f.symbols && f.symbols.length).length;
+    const g1Cnt = checks.filter(c => c.tier === "G1").length;
+    return `<button class="plan-card" data-open-plan="${esc(p.id)}">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span style="font-family:var(--sdd-mono);font-size:12px;font-weight:700;color:var(--sdd-accent);">${esc(p.id)}</span>
+          <span class="dot dot-${dotTone(p.status)}" title="${esc(p.status || "Planned")}"></span>
+        </div>
+        <div class="plan-card-title">${esc(p.short_title || p.title || p.id)}</div>
+        <p class="plan-card-desc">${fmt(p.summary_outcome || (p.goal_prose || "").slice(0, 90))}</p>
+      </div>
+      <div class="plan-card-foot">
+        <span>${keyFiles}F · ${done}/${tasks.length}T · ${g1Cnt} G1</span>
+        <span class="enter-arrow">${ICO.arrowR}</span>
+      </div>
+    </button>`;
+  }).join("");
+
+  const minCriteria = DATA.min_criteria || [];
+  const regSummary = minCriteria.length
+    ? `<div style="display:flex;flex-direction:column;gap:8px;">${minCriteria.map((c, i) => `
+        <div class="card" style="padding:11px 15px;display:flex;gap:12px;align-items:baseline;">
+          <span style="font-family:var(--sdd-mono);font-size:12px;font-weight:700;color:var(--sdd-accent);">0${i + 1}</span>
+          <div style="font-size:13.5px;">${fmt(c)}</div>
+        </div>`).join("")}</div>`
+    : `<div class="card" style="font-size:13px;color:var(--sdd-muted);">全局门禁由各子 Plan 的 G1 检查汇总组成。</div>`;
+
+  const evFiles = DATA.evidence_files || [];
+  const inScope = DATA.in_scope || [], outScope = DATA.out_scope || [];
+
+  document.getElementById("canvas").innerHTML = `
+    <div class="crumb">
+      <span>Iteration Index</span>
+      <span>${esc((DATA.meta && DATA.meta["Created at"]) || "")} · ${esc((DATA.meta && DATA.meta.Owner) || "-")}</span>
+    </div>
+    <div class="page-head">
+      <h1 class="page-title">${esc(DATA.iteration)}</h1>
+      <div class="meta-bar" style="margin:0;">
+        <span class="meta-pill"><strong>${s.plans || 0}</strong> Plans</span>
+        <span class="meta-pill"><strong>${s.requirements || 0}</strong> Reqs</span>
+        <span class="meta-pill"><strong>${s.files_total || 0}</strong> Files</span>
+        <span class="meta-pill"><strong>${s.g1_checks || 0}</strong> G1</span>
+        ${s.evidence_count ? `<span class="meta-pill">${ICO.img} <strong>${s.evidence_count}</strong></span>` : ""}
+      </div>
+    </div>
+
+    <section class="sec">
+      <div class="sec-kicker"><h2><span class="sec-num">01</span>问题与方案</h2></div>
+      <div class="narrative">
+        <div class="nar-card"><div class="nar-label">问题 · Problem</div><div class="nar-body">${fmt(n.problem || "")}</div></div>
+        <div class="nar-card"><div class="nar-label">方案 · Solution</div><div class="nar-body">${fmt(n.solution || "")}</div></div>
+        <div class="nar-card full">
+          <div class="nar-label" style="margin:0;">需求基线 · ${g1Reqs.length} G1 / ${g2Reqs.length} G2</div>
+          <div class="req-mini">
+            ${reqs.map(r => {
+              const sp = splitBullet(r.requirement);
+              return `<div class="req-pill"><span class="chip ${r.tier === "G1" ? "chip-err" : "chip-warn"}" style="margin-right:6px;">${esc(r.id)}</span><strong>${esc(sp.head)}</strong></div>`;
+            }).join("")}
+          </div>
+          <details style="margin-top:9px;font-size:12.5px;">
+            <summary style="cursor:pointer;color:var(--sdd-accent);">展开完整基线 ▾</summary>
+            <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px;">
+              ${reqs.map(r => `<div style="padding-top:7px;border-top:1px solid var(--sdd-line);"><strong>${esc(r.id)} (${esc(r.tier)})</strong>：${fmt(r.requirement)} ${r.reason ? `<span style="color:var(--sdd-muted);">— ${esc(r.reason)}</span>` : ""}</div>`).join("")}
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-kicker"><h2><span class="sec-num">02</span>方案拆解</h2></div>
+      <div class="plan-grid">${planCardsHtml}</div>
+      ${DATA.global_flow ? `<div style="margin-top:12px;">${renderFlowCard(DATA.global_flow, "global-flow")}</div>` : ""}
+    </section>
+
+    <section class="sec">
+      <div class="sec-kicker"><h2><span class="sec-num">03</span>边界、决策与风险</h2></div>
+      <div class="scope-grid" style="margin-bottom:12px;">
+        <div class="card"><div class="nar-label">In Scope</div><ul class="scope-list">${(inScope.length ? inScope : ["见各子 Plan"]).map(x => `<li>${fmt(x)}</li>`).join("")}</ul></div>
+        <div class="card"><div class="nar-label" style="color:var(--sdd-muted);">Out of Scope</div><ul class="scope-list">${(outScope.length ? outScope : ["无"]).map(x => `<li>${fmt(x)}</li>`).join("")}</ul></div>
+      </div>
+      <div style="margin-bottom:12px;">${renderDecisionSection(DATA.open_decisions, DATA.confirmed_decisions)}</div>
+      ${renderRisksAccordion(DATA.risks)}
+    </section>
+
+    <section class="sec">
+      <div class="sec-kicker"><h2><span class="sec-num">04</span>交付门禁</h2></div>
+      ${regSummary}
+      ${DATA.verify_order ? `<div class="card" style="margin-top:10px;font-size:13px;color:var(--sdd-ink-2);"><strong>回归顺序：</strong>${fmt(DATA.verify_order)}</div>` : ""}
+      ${evFiles.length ? `<div class="card" style="margin-top:12px;">
+        <div class="nar-label" style="margin:0;">${ICO.img} 视觉证据 (${evFiles.length})</div>
+        ${renderEvidenceStrip(evFiles, "all", 8)}
+      </div>` : ""}
+      ${renderTraceSummaryCard(DATA.trace, false)}
+    </section>`;
+
+  document.querySelectorAll("[data-open-plan]").forEach(btn => { btn.onclick = () => navigate(btn.dataset.openPlan); });
+  bindEvidenceClicks({ all: evFiles });
+  bindFlowCards();
+}
+
+// ======================= LEVEL 2: CONCRETE PLAN REVIEW PAGE =======================
+function renderPlanPage(planId) {
+  activeFlows = {};
+  const plans = DATA.plans || [];
+  const idx = plans.findIndex(p => p.id === planId);
+  const p = plans[idx];
+  if (!p) return navigate("index");
+  const prev = plans[idx - 1], next = plans[idx + 1];
+  const evGroups = { plan: p.images || [] };
+
+  const tasksHtml = (p.tasks || []).map(t => {
+    const chks = t.checks || [];
+    const tImgs = t.images || [];
+    const gKey = `task-${t.id}`;
+    evGroups[gKey] = tImgs;
+    return `<div class="task-card">
+      <div class="task-top">
+        <div class="task-title">${t.done ? ICO.checkOk : ICO.circleOpen}<code>${esc(t.id)}</code><span>${fmt(t.title)}</span></div>
+      </div>
+      ${t.objective ? `<p class="task-obj">${fmt(t.objective)}</p>` : ""}
+      <div class="chk-box">
+        ${chks.length ? chks.map(c => `<div class="chk-row">
+          <span class="chip ${c.tier === "G1" ? "chip-err" : "chip-warn"}">${esc(c.tier || "G1")}</span>
+          <span class="chip chip-acc">${esc(c.modality || "集成验证")}</span>
+          <div class="chk-main">
+            <div><strong>${esc(c.check_id)}</strong> · ${fmt(c.check)}</div>
+            <div class="chk-ev">${fmt(c.evidence || "")}${c.impact ? ` · ${esc(c.impact)}` : ""}</div>
+          </div>
+        </div>`).join("") : `<div style="font-size:12.5px;color:var(--sdd-muted);">随本 Plan 集成检查验证</div>`}
+      </div>
+      ${tImgs.length ? `<div style="margin-top:10px;">${renderEvidenceStrip(tImgs, gKey, 4)}</div>` : ""}
+      ${(t.notes && t.notes !== "Pending") || (t.evidence_ref && t.evidence_ref !== "Pending") ? `<details style="margin-top:10px;font-size:12px;"><summary style="cursor:pointer;color:var(--sdd-muted);">执行回填 ▸</summary><div style="margin-top:6px;padding:8px 10px;border-radius:7px;background:var(--sdd-surface-subtle);color:var(--sdd-ink-2);">${t.notes && t.notes !== "Pending" ? fmt(t.notes) : ""}${t.evidence_ref && t.evidence_ref !== "Pending" ? `<div style="margin-top:4px;font-family:var(--sdd-mono);font-size:11.5px;color:var(--sdd-accent);">Evidence: ${fmt(t.evidence_ref)}</div>` : ""}</div></details>` : ""}
+    </div>`;
+  }).join("");
+
+  const pIn = p.in_scope || [], pOut = p.out_scope || [], pCmds = p.commands || [];
+
+  document.getElementById("canvas").innerHTML = `
+    <div class="crumb">
+      <div><button class="crumb-link" id="back-idx">← 总览</button> <span> / ${esc(p.id)}</span></div>
+      <div style="display:flex;gap:12px;">
+        ${prev ? `<button class="crumb-link" id="go-prev">← ${esc(prev.id)}</button>` : ""}
+        ${next ? `<button class="crumb-link" id="go-next">${esc(next.id)} →</button>` : ""}
+      </div>
+    </div>
+    <div class="page-head">
+      <h1 class="page-title">${esc(p.id)} · ${esc(p.short_title || p.title || p.id)}</h1>
+      <div class="meta-bar" style="margin:0;">
+        <span class="meta-pill"><span class="dot dot-${dotTone(p.status)}"></span><strong>${esc(p.status || "Planned")}</strong></span>
+        <span class="meta-pill" title="依赖">${ICO.link} ${esc(p.depends_on || "None")}</span>
+        <span class="meta-pill" title="覆盖需求">${ICO.target} ${esc(p.requirements || "-")}</span>
+        ${p.file ? `<span class="meta-pill" title="源文件">${ICO.file} ${esc(p.file)}</span>` : ""}
+      </div>
+    </div>
+
+    <section class="sec">
+      <div class="sec-kicker"><h2><span class="sec-num">01</span>方案与架构</h2></div>
+      <div class="card" style="margin-bottom:12px;"><div class="nar-body">${renderProse(p.goal_prose || p.summary_outcome || "")}</div></div>
+      ${(p.flows || []).map((fl, fi) => `<div style="margin-bottom:12px;">${renderFlowCard(fl, `plan-${p.id}-flow-${fi}`)}</div>`).join("")}
+      ${(pIn.length || pOut.length) ? `<div class="scope-grid">
+        <div class="card"><div class="nar-label">In Scope</div><ul class="scope-list">${pIn.map(x => `<li>${fmt(x)}</li>`).join("")}</ul></div>
+        <div class="card"><div class="nar-label" style="color:var(--sdd-muted);">Out of Scope</div><ul class="scope-list">${pOut.map(x => `<li>${fmt(x)}</li>`).join("")}</ul></div>
+      </div>` : ""}
+    </section>
+
+    <section class="sec">
+      <div class="sec-kicker"><h2><span class="sec-num">02</span>代码变更</h2></div>
+      ${renderCodeOutline(p.files || [])}
+    </section>
+
+    <section class="sec">
+      <div class="sec-kicker"><h2><span class="sec-num">03</span>任务与验收</h2></div>
+      <div class="task-list">${tasksHtml}</div>
+      ${p.images && p.images.length ? `<div class="card" style="margin-top:12px;">
+        <div class="nar-label" style="margin:0;">${ICO.img} 验收截图 (${p.images.length})</div>
+        ${renderEvidenceStrip(p.images, "plan", 8)}
+      </div>` : ""}
+      ${pCmds.length ? `<div class="card" style="margin-top:12px;font-size:12.5px;"><div class="nar-label">${ICO.terminal} 验证命令</div><ul class="scope-list">${pCmds.map(c => `<li>${fmt(c)}</li>`).join("")}</ul></div>` : ""}
+    </section>
+
+    <section class="sec">
+      <div class="sec-kicker"><h2><span class="sec-num">04</span>决策与风险</h2></div>
+      <div style="margin-bottom:12px;">${renderDecisionSection(p.open_decisions, p.confirmed_decisions)}</div>
+      ${renderRisksAccordion(p.risks)}
+    </section>`;
+
+  document.getElementById("back-idx").onclick = () => navigate("index");
+  if (prev) document.getElementById("go-prev").onclick = () => navigate(prev.id);
+  if (next) document.getElementById("go-next").onclick = () => navigate(next.id);
+  const bCore = document.getElementById("co-core"), bAll = document.getElementById("co-all");
+  if (bCore) bCore.onclick = () => { showAllOutlineFiles = false; renderPlanPage(planId); };
+  if (bAll) bAll.onclick = () => { showAllOutlineFiles = true; renderPlanPage(planId); };
+  bindEvidenceClicks(evGroups);
+  bindFlowCards();
+}
+
+function renderAgentLogPage() {
+  activeFlows = {};
+  const evFiles = DATA.evidence_files || [];
+  const plans = DATA.plans || [];
+  document.getElementById("canvas").innerHTML = `
+    <div class="crumb"><button class="crumb-link" id="back-idx">← 总览</button><span>原文与证据</span></div>
+    <h1 class="page-title">原文规格与全部证据</h1>
+    ${evFiles.length ? `<section class="sec">
+      <div class="sec-kicker"><h2><span class="sec-num">01</span>截图证据 (${evFiles.length})</h2></div>
+      <div class="card">${renderEvidenceStrip(evFiles, "all", 0)}</div>
+    </section>` : ""}
+    ${DATA.trace && (DATA.trace.events_count || DATA.trace.sessions_total) ? `<section class="sec">
+      <div class="sec-kicker"><h2><span class="sec-num">02</span>原子执行账本</h2></div>
+      ${renderTraceSummaryCard(DATA.trace, true)}
+    </section>` : ""}
+    <section class="sec">
+      <div class="sec-kicker"><h2><span class="sec-num">03</span>原始 Markdown</h2></div>
+      <div class="acc-group">
+        ${plans.map(p => `<details class="acc-item">
+          <summary><span><strong>${esc(p.id)}</strong> · ${esc(p.short_title || p.title || p.id)} ${p.file ? `<code>plans/${esc(p.file)}</code>` : ""}</span><span style="color:var(--sdd-accent);font-size:12px;">▾</span></summary>
+          <div class="acc-body"><pre class="raw-md">${esc(p.raw_markdown || "（通过 --from-json 填充，无原始 Markdown 原文）")}</pre></div>
+        </details>`).join("")}
+      </div>
+    </section>`;
+  document.getElementById("back-idx").onclick = () => navigate("index");
+  bindEvidenceClicks({ all: evFiles });
+}
+
+function navigate(route) {
+  currentRoute = route;
+  renderSidebar();
+  if (route === "index") renderIndexPage();
+  else if (route === "agent-log") renderAgentLogPage();
+  else renderPlanPage(route);
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+initTheme();
+navigate("index");
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+interface:
+  display_name: "SDD Delivery"
+  short_description: "Write the Delivery report and safely commit and push a verified SDD Iteration"
+  default_prompt: "Use $sdd-delivery to deliver the verified Iteration I name."
+policy:
+  allow_implicit_invocation: false

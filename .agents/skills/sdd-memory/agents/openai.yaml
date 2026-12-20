@@ -1,0 +1,6 @@
+interface:
+  display_name: "SDD Memory"
+  short_description: "Maintain cross-session SDD repository context and project map"
+  default_prompt: "Use $sdd-memory to reconcile the repository context and project map."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,6 @@
+interface:
+  display_name: "SDD Baseline"
+  short_description: "Create, inspect, or safely roll back verified SDD Git Baseline checkpoints on a feature branch"
+  default_prompt: "Use $sdd-baseline to manage verified Git Baseline checkpoints or safely roll back to a prior Baseline on the named Iteration's feature branch."
+policy:
+  allow_implicit_invocation: false

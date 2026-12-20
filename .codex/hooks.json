@@ -1,0 +1,41 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.agents/scripts/sdd_trace.py\" --codex-session-start",
+            "commandWindows": "python -c \"import runpy,subprocess; root=subprocess.check_output(['git','rev-parse','--show-toplevel'],text=True).strip(); runpy.run_path(root+'/.agents/scripts/sdd_trace.py',run_name='__main__')\" --codex-session-start",
+            "timeout": 15,
+            "statusMessage": "Loading SDD atomic trace state"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.agents/scripts/check_repository.py\" --codex-stop",
+            "commandWindows": "python -c \"import runpy,subprocess; root=subprocess.check_output(['git','rev-parse','--show-toplevel'],text=True).strip(); runpy.run_path(root+'/.agents/scripts/check_repository.py',run_name='__main__')\" --codex-stop",
+            "timeout": 30,
+            "statusMessage": "Checking SDD repository conventions"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.agents/scripts/sdd_trace.py\" --codex-stop",
+            "commandWindows": "python -c \"import runpy,subprocess; root=subprocess.check_output(['git','rev-parse','--show-toplevel'],text=True).strip(); runpy.run_path(root+'/.agents/scripts/sdd_trace.py',run_name='__main__')\" --codex-stop",
+            "timeout": 15,
+            "statusMessage": "Recording SDD atomic trace delta"
+          }
+        ]
+      }
+    ]
+  }
+}

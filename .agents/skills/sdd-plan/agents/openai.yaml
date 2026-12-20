@@ -1,0 +1,6 @@
+interface:
+  display_name: "SDD Plan"
+  short_description: "Create, revise, extend, or approve a traceable SDD Iteration Plan"
+  default_prompt: "Use $sdd-plan to create or revise an SDD Iteration Plan from our discussion."
+policy:
+  allow_implicit_invocation: false

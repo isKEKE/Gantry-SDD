@@ -1,0 +1,6 @@
+interface:
+  display_name: "SDD Agents"
+  short_description: "Opt-in delegation for SDD Implementation Workers, fresh-context Verifiers, and multi-agent sdd-run loops"
+  default_prompt: "Use $sdd-agents with $sdd-implementation, $sdd-verify, or $sdd-run to run controlled Worker/Verifier delegation, explain sub-agent rules, or inspect dispatch briefs."
+policy:
+  allow_implicit_invocation: false

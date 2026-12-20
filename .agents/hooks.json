@@ -1,0 +1,27 @@
+{
+  "sdd-checks": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python ./scripts/check_repository.py --agy-stop || python3 ./scripts/check_repository.py --agy-stop",
+        "timeout": 30
+      }
+    ]
+  },
+  "sdd-trace": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python ./scripts/sdd_trace.py --agy-session-start || python3 ./scripts/sdd_trace.py --agy-session-start",
+        "timeout": 15
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python ./scripts/sdd_trace.py --agy-stop || python3 ./scripts/sdd_trace.py --agy-stop",
+        "timeout": 15
+      }
+    ]
+  }
+}

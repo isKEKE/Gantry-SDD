@@ -1,0 +1,257 @@
+{
+  "title": "SDD Plan Review Workbench Content Payload",
+  "description": "Content-only JSON contract injected into .agents/skills/sdd-plan/assets/plan-view-template.html by render_plan_view.py. Agents never author HTML/CSS/JS; either write standard Markdown Plans and run `render_plan_view.py <Iteration>` or fill this JSON and run `render_plan_view.py --from-json <file.json> --out <out.html>`.",
+  "type": "object",
+  "required": ["iteration", "narrative", "plans"],
+  "properties": {
+    "iteration": {
+      "type": "string",
+      "description": "Iteration directory name, e.g. '001-user-login'."
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "Created at": { "type": "string" },
+        "Owner": { "type": "string" },
+        "Status": { "type": "string" },
+        "Branch": { "type": "string" },
+        "Base branch": { "type": "string" },
+        "Base commit": { "type": "string" }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "properties": {
+        "Status": { "type": "string", "description": "Pending | Approved | Baselined" },
+        "Notes": { "type": "string" }
+      }
+    },
+    "verify": {
+      "type": "object",
+      "properties": {
+        "present": { "type": "string" },
+        "overall": { "type": "string", "description": "Not run | Passed | Failed | Partial" }
+      }
+    },
+    "narrative": {
+      "type": "object",
+      "required": ["problem", "solution"],
+      "properties": {
+        "problem": { "type": "string", "description": "1-2 sentences stating the user/system problem." },
+        "solution": { "type": "string", "description": "1-2 sentences stating the overall solution approach." }
+      }
+    },
+    "in_scope": { "type": "array", "items": { "type": "string" } },
+    "out_scope": { "type": "array", "items": { "type": "string" } },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "requirement", "tier"],
+        "properties": {
+          "id": { "type": "string", "description": "e.g. R1" },
+          "requirement": { "type": "string" },
+          "tier": { "type": "string", "enum": ["G1", "G2", "G3"] },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "open_decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "question"],
+        "properties": {
+          "id": { "type": "string", "description": "e.g. OD-01" },
+          "question": { "type": "string" },
+          "options": { "type": "string" },
+          "recommendation": { "type": "string" },
+          "blocking": { "type": "string" }
+        }
+      }
+    },
+    "confirmed_decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "choice"],
+        "properties": {
+          "id": { "type": "string", "description": "e.g. CD-01" },
+          "choice": { "type": "string" },
+          "source": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "risks": {
+      "type": "array",
+      "items": { "type": "string", "description": "Formatted as '**Short Title (高/中/低)**：impact and mitigation'." }
+    },
+    "min_criteria": { "type": "array", "items": { "type": "string" } },
+    "verify_order": { "type": "string" },
+    "global_flow": { "$ref": "#/$defs/flow" },
+    "git": {
+      "type": "object",
+      "properties": {
+        "declared_branch": { "type": "string" },
+        "base_branch": { "type": "string" },
+        "base_commit": { "type": "string" },
+        "baselines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "short_commit": { "type": "string" },
+              "plans": { "type": "string" },
+              "kind": { "type": "string", "enum": ["baseline", "rollback"] }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "description": "Map of filename -> { name, src } (relative path or data:image/... URI)."
+    },
+    "evidence_files": { "type": "array", "items": { "type": "string" } },
+    "trace": {
+      "type": "object",
+      "description": "Optional compiled atomic execution summary loaded from evidence-ledger.jsonl or .sdd/.trace/ via sdd_trace.py."
+    },
+    "plans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "short_title"],
+        "properties": {
+          "id": { "type": "string", "description": "e.g. P01" },
+          "file": { "type": "string", "description": "e.g. 01-backend.md" },
+          "short_title": { "type": "string" },
+          "status": { "type": "string" },
+          "depends_on": { "type": "string" },
+          "requirements": { "type": "string" },
+          "summary_outcome": { "type": "string" },
+          "goal_prose": { "type": "string" },
+          "in_scope": { "type": "array", "items": { "type": "string" } },
+          "out_scope": { "type": "array", "items": { "type": "string" } },
+          "flows": { "type": "array", "items": { "$ref": "#/$defs/flow" } },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["path", "op"],
+              "properties": {
+                "path": { "type": "string" },
+                "op": { "type": "string", "enum": ["NEW", "MOD", "DEL"] },
+                "role": { "type": "string" },
+                "symbols": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["kind", "name"],
+                    "properties": {
+                      "kind": { "type": "string", "enum": ["class", "fn", "var", "ui", "route"] },
+                      "name": { "type": "string" },
+                      "desc": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "title"],
+              "properties": {
+                "id": { "type": "string", "description": "e.g. T1" },
+                "title": { "type": "string" },
+                "done": { "type": "boolean" },
+                "objective": { "type": "string" },
+                "notes": { "type": "string" },
+                "images": { "type": "array", "items": { "type": "string" } },
+                "checks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["check_id", "check", "tier"],
+                    "properties": {
+                      "check_id": { "type": "string" },
+                      "tier": { "type": "string", "enum": ["G1", "G2", "G3"] },
+                      "modality": { "type": "string" },
+                      "check": { "type": "string" },
+                      "evidence": { "type": "string" },
+                      "impact": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "commands": { "type": "array", "items": { "type": "string" } },
+          "images": { "type": "array", "items": { "type": "string" } },
+          "open_decisions": { "type": "array", "items": { "type": "object" } },
+          "confirmed_decisions": { "type": "array", "items": { "type": "object" } },
+          "risks": { "type": "array", "items": { "type": "string" } },
+          "raw_markdown": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "flow": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "direction": { "type": "string", "enum": ["LR", "RL", "TD", "TB", "BT"] },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string" },
+              "subtitle": { "type": "string" },
+              "shape": { "type": "string", "enum": ["rect", "cylinder", "stadium", "diamond"] },
+              "role": { "type": "string", "enum": ["source", "api", "core", "state", "ui", "plan"] },
+              "change_op": { "type": "string", "enum": ["NEW", "MOD", "DEL"] },
+              "file": { "type": "string" },
+              "files": { "type": "array", "items": { "type": "string" } },
+              "file_role": { "type": "string" },
+              "symbols": { "type": "array", "items": { "type": "object" } }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["from", "to"],
+            "properties": {
+              "from": { "type": "string" },
+              "to": { "type": "string" },
+              "label": { "type": "string" },
+              "dashed": { "type": "boolean" }
+            }
+          }
+        },
+        "subgraphs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string" },
+              "parent": { "type": "string" },
+              "kind": { "type": "string", "enum": ["external", "system", "client", "layer"] },
+              "nodes": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}
