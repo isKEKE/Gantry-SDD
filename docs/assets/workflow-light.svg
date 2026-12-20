@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-label="Gantry-SDD End-to-End Workflow &amp; Two-Speed Lifecycle">
+  <defs>
+    <radialGradient id="wf-bg-l" cx="50%" cy="35%" r="80%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="68%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#eef2ff"/>
+    </radialGradient>
+    <pattern id="wf-grid-l" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="14" cy="14" r="0.95" fill="#0f172a" fill-opacity="0.065"/>
+    </pattern>
+    <linearGradient id="rail-bg-l" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <marker id="w-cyan-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0284c7"/>
+    </marker>
+    <marker id="w-emerald-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#059669"/>
+    </marker>
+    <marker id="w-violet-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="w-amber-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#d97706"/>
+    </marker>
+    <marker id="w-rose-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#e11d48"/>
+    </marker>
+    <clipPath id="wf-clip-l">
+      <rect x="0.5" y="0.5" width="1199" height="519" rx="18"/>
+    </clipPath>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <g clip-path="url(#wf-clip-l)">
+    <rect width="1200" height="520" fill="url(#wf-bg-l)"/>
+    <rect width="1200" height="520" fill="url(#wf-grid-l)"/>
+
+    <!-- Header Bar -->
+    <text x="38" y="42" class="mono" font-size="12" font-weight="700" fill="#0369a1" letter-spacing="1.2">GANTRY-SDD END-TO-END WORKFLOW</text>
+    <text x="1162" y="42" class="mono" font-size="11" fill="#475569" text-anchor="end">Default Read-Only  ·  Two-Speed Execution  ·  SHA256 Verified Loops</text>
+    <line x1="36" y1="56" x2="1164" y2="56" stroke="#cbd5e1" stroke-width="1"/>
+
+    <!-- ==================== ENTRY: READ-ONLY DISCOVERY ==================== -->
+    <rect x="36" y="76" width="192" height="302" rx="14" fill="#ffffff" fill-opacity="0.94" stroke="#0284c7" stroke-opacity="0.4" stroke-width="1.3"/>
+    <text x="52" y="100" class="mono" font-size="10" font-weight="700" fill="#0369a1" letter-spacing="0.8">0 · ENTRY POINT</text>
+    <text x="52" y="124" class="sans" font-size="15" font-weight="700" fill="#0f172a">Ordinary Chat</text>
+    <text x="52" y="144" class="mono" font-size="10.5" fill="#059669">Strictly Read-Only</text>
+
+    <line x1="52" y1="158" x2="212" y2="158" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="52" y="182" class="sans" font-size="11.5" fill="#334155">• Explore codebase</text>
+    <text x="52" y="204" class="sans" font-size="11.5" fill="#334155">• Diagnose root causes</text>
+    <text x="52" y="226" class="sans" font-size="11.5" fill="#334155">• Compare designs</text>
+    <text x="52" y="248" class="sans" font-size="11.5" fill="#334155">• Surface decisions</text>
+    <text x="52" y="270" class="sans" font-size="11.5" fill="#334155">• Opt. read-only Explorer</text>
+
+    <rect x="52" y="316" width="160" height="44" rx="9" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="3 3" stroke-width="1"/>
+    <text x="132" y="335" class="mono" font-size="9.5" font-weight="700" fill="#0f172a" text-anchor="middle">HARD GUARD</text>
+    <text x="132" y="351" class="sans" font-size="10.5" fill="#475569" text-anchor="middle">Zero surprise edits/deploys</text>
+
+    <!-- Branching Arrows from Entry -->
+    <line x1="228" y1="119" x2="282" y2="119" stroke="#059669" stroke-width="2" marker-end="url(#w-emerald-l)"/>
+    <text x="255" y="106" class="mono" font-size="9" font-weight="700" fill="#047857" text-anchor="middle">&lt;= 3 files</text>
+    <text x="255" y="134" class="mono" font-size="8.8" fill="#475569" text-anchor="middle">low risk</text>
+
+    <line x1="228" y1="268" x2="282" y2="268" stroke="#0284c7" stroke-width="2" marker-end="url(#w-cyan-l)"/>
+    <text x="255" y="254" class="mono" font-size="9" font-weight="700" fill="#0369a1" text-anchor="middle">complex</text>
+    <text x="255" y="284" class="mono" font-size="8.8" fill="#475569" text-anchor="middle">feature</text>
+
+    <!-- ==================== LANE A: FAST LANE ($sdd-direct) ==================== -->
+    <rect x="286" y="76" width="878" height="88" rx="14" fill="#ffffff" fill-opacity="0.94" stroke="#059669" stroke-opacity="0.45" stroke-width="1.3"/>
+    <text x="304" y="98" class="mono" font-size="10.5" font-weight="700" fill="#047857" letter-spacing="0.8">FAST LANE · $sdd-direct</text>
+    <text x="1146" y="98" class="mono" font-size="9.8" fill="#475569" text-anchor="end">Interactive Confirmation Gate or Explicit Invocation · Main Agent Only</text>
+
+    <rect x="304" y="110" width="254" height="42" rx="8" fill="#ecfdf5" stroke="#059669" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="318" y="128" class="sans" font-size="12" font-weight="600" fill="#064e3b">1. Scope &amp; Branch Gate</text>
+    <text x="318" y="144" class="mono" font-size="9.2" fill="#475569">Disclose files, branch &amp; commit policy</text>
+
+    <line x1="558" y1="131" x2="588" y2="131" stroke="#059669" stroke-width="1.8" marker-end="url(#w-emerald-l)"/>
+
+    <rect x="592" y="110" width="254" height="42" rx="8" fill="#ecfdf5" stroke="#059669" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="606" y="128" class="sans" font-size="12" font-weight="600" fill="#064e3b">2. Local Edit + Targeted Check</text>
+    <text x="606" y="144" class="mono" font-size="9.2" fill="#475569">Minimal fix · real cmd evidence</text>
+
+    <line x1="846" y1="131" x2="876" y2="131" stroke="#059669" stroke-width="1.8" marker-end="url(#w-emerald-l)"/>
+
+    <rect x="880" y="110" width="266" height="42" rx="8" fill="#ecfdf5" stroke="#059669" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="894" y="128" class="sans" font-size="12" font-weight="600" fill="#064e3b">3. Trace Record &amp; Memory</text>
+    <text x="894" y="144" class="mono" font-size="9.2" fill="#047857">.sdd/direct/YYYY-MM-DD-*.md + .memory/</text>
+
+    <!-- ==================== LANE B: FULL SDD LIFECYCLE ==================== -->
+    <rect x="286" y="182" width="878" height="196" rx="14" fill="#ffffff" fill-opacity="0.96" stroke="#0284c7" stroke-opacity="0.45" stroke-width="1.5"/>
+    <text x="304" y="204" class="mono" font-size="10.5" font-weight="700" fill="#0369a1" letter-spacing="0.8">FULL SDD LIFECYCLE · DEDICATED BRANCH (feat/sdd-&lt;NNN-slug&gt;)</text>
+    <text x="1146" y="204" class="mono" font-size="9.8" fill="#6d28d9" text-anchor="end">Opt-in: $sdd-run (Impl ⇄ Verify)  ·  $sdd-agents (Worker / Verifier)</text>
+
+    <!-- Stage 1: Plan -->
+    <rect x="304" y="218" width="150" height="106" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-opacity="0.45" stroke-width="1.1"/>
+    <text x="316" y="238" class="mono" font-size="10.5" font-weight="700" fill="#0369a1">1 · $sdd-plan</text>
+    <text x="316" y="256" class="sans" font-size="11.5" font-weight="600" fill="#0f172a">Two-Layer Spec</text>
+    <text x="316" y="274" class="sans" font-size="10.5" fill="#334155">• plan-index.md</text>
+    <text x="316" y="290" class="sans" font-size="10.5" fill="#334155">• plans/0N-*.md</text>
+    <text x="316" y="306" class="sans" font-size="10.5" fill="#334155">• plan-view.html</text>
+    <text x="316" y="319" class="mono" font-size="8.8" fill="#0284c7">Gate: Human Approve</text>
+
+    <line x1="454" y1="270" x2="474" y2="270" stroke="#0284c7" stroke-width="1.8" marker-end="url(#w-cyan-l)"/>
+
+    <!-- Stage 2: Implementation -->
+    <rect x="478" y="218" width="150" height="106" rx="10" fill="#ecfdf5" stroke="#059669" stroke-opacity="0.45" stroke-width="1.1"/>
+    <text x="490" y="238" class="mono" font-size="10.5" font-weight="700" fill="#047857">2 · $sdd-impl</text>
+    <text x="490" y="256" class="sans" font-size="11.5" font-weight="600" fill="#0f172a">Wave Execution</text>
+    <text x="490" y="274" class="sans" font-size="10.5" fill="#334155">• Approved wave only</text>
+    <text x="490" y="290" class="sans" font-size="10.5" fill="#334155">• Check [x] + delta</text>
+    <text x="490" y="306" class="sans" font-size="10.5" fill="#334155">• Opt. Worker pool</text>
+    <text x="490" y="319" class="mono" font-size="8.8" fill="#059669">Single-Writer Guard</text>
+
+    <line x1="628" y1="270" x2="648" y2="270" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#w-violet-l)"/>
+
+    <!-- Stage 3: Verify -->
+    <rect x="652" y="218" width="150" height="106" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-opacity="0.45" stroke-width="1.1"/>
+    <text x="664" y="238" class="mono" font-size="10.5" font-weight="700" fill="#6d28d9">3 · $sdd-verify</text>
+    <text x="664" y="256" class="sans" font-size="11.5" font-weight="600" fill="#0f172a">Freshness Audit</text>
+    <text x="664" y="274" class="sans" font-size="10.5" fill="#334155">• SHA256 snapshot</text>
+    <text x="664" y="290" class="sans" font-size="10.5" fill="#334155">• Compiled ledger</text>
+    <text x="664" y="306" class="sans" font-size="10.5" fill="#334155">• Opt. fresh Verifier</text>
+    <text x="664" y="319" class="mono" font-size="8.8" fill="#6d28d9">G1 Checklist · Passed</text>
+
+    <line x1="802" y1="270" x2="822" y2="270" stroke="#d97706" stroke-width="1.8" marker-end="url(#w-amber-l)"/>
+
+    <!-- Stage 4: Baseline -->
+    <rect x="826" y="218" width="150" height="106" rx="10" fill="#fffbeb" stroke="#d97706" stroke-opacity="0.45" stroke-width="1.1"/>
+    <text x="838" y="238" class="mono" font-size="10.5" font-weight="700" fill="#b45309">4 · $sdd-baseline</text>
+    <text x="838" y="256" class="sans" font-size="11.5" font-weight="600" fill="#0f172a">Wave Checkpoint</text>
+    <text x="838" y="274" class="sans" font-size="10.5" fill="#334155">• Lock b1..bN commit</text>
+    <text x="838" y="290" class="sans" font-size="10.5" fill="#334155">• Safe rollback CLI</text>
+    <text x="838" y="306" class="sans" font-size="10.5" fill="#334155">• Keep Iteration open</text>
+    <text x="838" y="319" class="mono" font-size="8.8" fill="#b45309">Optional Multi-Wave</text>
+
+    <line x1="976" y1="270" x2="996" y2="270" stroke="#0284c7" stroke-width="1.8" marker-end="url(#w-cyan-l)"/>
+
+    <!-- Stage 5: Delivery -->
+    <rect x="1000" y="218" width="146" height="106" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-opacity="0.45" stroke-width="1.1"/>
+    <text x="1012" y="238" class="mono" font-size="10.5" font-weight="700" fill="#0369a1">5 · $sdd-delivery</text>
+    <text x="1012" y="256" class="sans" font-size="11.5" font-weight="600" fill="#0f172a">0-Token Receipt</text>
+    <text x="1012" y="274" class="sans" font-size="10.5" fill="#334155">• Auto delivery.md</text>
+    <text x="1012" y="290" class="sans" font-size="10.5" fill="#334155">• Recheck SHA256</text>
+    <text x="1012" y="306" class="sans" font-size="10.5" fill="#334155">• Commit &amp; push</text>
+    <text x="1012" y="319" class="mono" font-size="8.8" fill="#0284c7">Close &amp; Sync Memory</text>
+
+    <!-- Feedback Loop 1: Verify Failed -> Repair in Impl -->
+    <path d="M 727 324 L 727 344 L 553 344 L 553 328" fill="none" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#w-rose-l)"/>
+    <rect x="577" y="335" width="126" height="17" rx="4" fill="#ffffff"/>
+    <text x="640" y="347" class="mono" font-size="9" font-weight="600" fill="#be123c" text-anchor="middle">Repair Loop ($sdd-run)</text>
+
+    <!-- Feedback Loop 2: Baseline -> Next Wave in Plan -->
+    <path d="M 901 324 L 901 366 L 379 366 L 379 328" fill="none" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#w-amber-l)"/>
+    <rect x="758" y="357" width="132" height="17" rx="4" fill="#ffffff"/>
+    <text x="824" y="369" class="mono" font-size="9" font-weight="600" fill="#b45309" text-anchor="middle">Append Wave ($sdd-plan)</text>
+
+    <!-- ==================== BOTTOM RAIL: 0-TOKEN DETERMINISTIC ENGINE ==================== -->
+    <rect x="36" y="396" width="1128" height="72" rx="12" fill="url(#rail-bg-l)" stroke="#d97706" stroke-opacity="0.55" stroke-width="1.3"/>
+    <text x="54" y="418" class="mono" font-size="10.5" font-weight="700" fill="#92400e" letter-spacing="0.8">CROSS-CUTTING 0-TOKEN DETERMINISTIC ENGINE &amp; AUDIT LAYER (PURE PYTHON STDLIB)</text>
+    <text x="1146" y="418" class="mono" font-size="9.6" fill="#475569" text-anchor="end">Override Authority: Explicit $sdd-root Only</text>
+
+    <rect x="54" y="428" width="256" height="28" rx="7" fill="#ffffff" stroke="#d97706" stroke-opacity="0.4" stroke-width="0.9"/>
+    <text x="182" y="446" class="mono" font-size="10" fill="#78350f" text-anchor="middle">sdd_stage.py · Deterministic CLI</text>
+
+    <rect x="328" y="428" width="262" height="28" rx="7" fill="#ffffff" stroke="#0284c7" stroke-opacity="0.4" stroke-width="0.9"/>
+    <text x="459" y="446" class="mono" font-size="10" fill="#0369a1" text-anchor="middle">code_snapshot.py · SHA256 Lock</text>
+
+    <rect x="608" y="428" width="278" height="28" rx="7" fill="#ffffff" stroke="#7c3aed" stroke-opacity="0.4" stroke-width="0.9"/>
+    <text x="747" y="446" class="mono" font-size="10" fill="#5b21b6" text-anchor="middle">sdd_trace.py · Hooks &amp; Ledger</text>
+
+    <rect x="904" y="428" width="242" height="28" rx="7" fill="#ffffff" stroke="#059669" stroke-opacity="0.4" stroke-width="0.9"/>
+    <text x="1025" y="446" class="mono" font-size="10" fill="#047857" text-anchor="middle">.memory/ · Cross-Session Handoff</text>
+
+    <!-- Footer Legend Strip -->
+    <g class="mono" font-size="10" fill="#475569">
+      <circle cx="44" cy="494" r="3.5" fill="#0284c7"/>
+      <text x="55" y="497.5">Read-Only Entry &amp; Human Gates</text>
+      <circle cx="268" cy="494" r="3.5" fill="#059669"/>
+      <text x="279" y="497.5">Fast Lane &amp; Scoped Execution</text>
+      <circle cx="486" cy="494" r="3.5" fill="#7c3aed"/>
+      <text x="497" y="497.5">SHA256 Verification &amp; Repair</text>
+      <circle cx="710" cy="494" r="3.5" fill="#d97706"/>
+      <text x="721" y="497.5">Multi-Wave Baselines &amp; 0-Token Shell</text>
+    </g>
+  </g>
+
+  <rect x="0.75" y="0.75" width="1198.5" height="518.5" rx="18" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+</svg>

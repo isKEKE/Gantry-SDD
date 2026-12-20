@@ -2,6 +2,14 @@
 
 Gantry-SDD organizes software changes into two explicit lanes—a staged **Iteration workflow** for substantial work and a lightweight **`$sdd-direct`** fast path for small bounded fixes—plus optional orchestration and override controls.
 
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/workflow-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/workflow-light.svg" />
+  <img alt="Gantry-SDD End-to-End Workflow & Two-Speed Lifecycle" src="assets/workflow-dark.svg" width="100%" />
+</picture>
+</div>
+
 ---
 
 ## 1. Stage Summary

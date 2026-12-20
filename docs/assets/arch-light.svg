@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" role="img" aria-label="Gantry-SDD v2.3 System Architecture">
+  <defs>
+    <radialGradient id="arch-bg-l" cx="50%" cy="35%" r="80%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="68%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#eef2ff"/>
+    </radialGradient>
+    <pattern id="arch-grid-l" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="14" cy="14" r="0.95" fill="#0f172a" fill-opacity="0.065"/>
+    </pattern>
+    <linearGradient id="ssot-bg-l" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <marker id="arr-cyan-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arr-emerald-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-violet-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arr-gold-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#d97706"/>
+    </marker>
+    <clipPath id="arch-clip-l">
+      <rect x="0.5" y="0.5" width="1199" height="499" rx="18"/>
+    </clipPath>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <g clip-path="url(#arch-clip-l)">
+    <rect width="1200" height="500" fill="url(#arch-bg-l)"/>
+    <rect width="1200" height="500" fill="url(#arch-grid-l)"/>
+
+    <!-- Header Bar -->
+    <text x="38" y="42" class="mono" font-size="12" font-weight="700" fill="#0369a1" letter-spacing="1.2">GANTRY-SDD v2.3 ARCHITECTURE</text>
+    <text x="1162" y="42" class="mono" font-size="11" fill="#475569" text-anchor="end">LLM = High-Thrust Engine  ·  Python Shell = Rigid Engineering Gantry</text>
+    <line x1="36" y1="56" x2="1164" y2="56" stroke="#cbd5e1" stroke-width="1"/>
+
+    <!-- ==================== COLUMN 1: HUMAN CONTROL PLANE ==================== -->
+    <rect x="36" y="76" width="256" height="372" rx="14" fill="#ffffff" fill-opacity="0.92" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="52" y="100" class="mono" font-size="10.5" font-weight="700" fill="#475569" letter-spacing="0.8">HUMAN CONTROL PLANE</text>
+
+    <rect x="52" y="118" width="224" height="62" rx="10" fill="#f8fafc" stroke="#0284c7" stroke-opacity="0.35" stroke-width="1"/>
+    <circle cx="68" cy="138" r="3.5" fill="#0284c7"/>
+    <text x="79" y="142" class="sans" font-size="13" font-weight="600" fill="#0f172a">Read-Only Discovery</text>
+    <text x="64" y="164" class="mono" font-size="9.4" fill="#475569">Zero accidental edits or deploys</text>
+
+    <rect x="52" y="192" width="224" height="62" rx="10" fill="#f8fafc" stroke="#7c3aed" stroke-opacity="0.35" stroke-width="1"/>
+    <circle cx="68" cy="212" r="3.5" fill="#7c3aed"/>
+    <text x="79" y="216" class="sans" font-size="13" font-weight="600" fill="#0f172a">plan-view.html Workbench</text>
+    <text x="64" y="238" class="mono" font-size="9.4" fill="#475569">C4 diagrams · Light/Dark · Offline</text>
+
+    <rect x="52" y="266" width="224" height="62" rx="10" fill="#f8fafc" stroke="#059669" stroke-opacity="0.35" stroke-width="1"/>
+    <circle cx="68" cy="286" r="3.5" fill="#059669"/>
+    <text x="79" y="290" class="sans" font-size="13" font-weight="600" fill="#0f172a">Explicit Approvals &amp; UX</text>
+    <text x="64" y="312" class="mono" font-size="9.4" fill="#475569">Wave gates · Plain-language recap</text>
+
+    <rect x="52" y="350" width="224" height="80" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="3 3" stroke-width="1"/>
+    <text x="164" y="373" class="sans" font-size="12" font-weight="600" fill="#1e293b" text-anchor="middle">Two-Speed Entry Lanes</text>
+    <text x="164" y="394" class="mono" font-size="10.5" fill="#0369a1" text-anchor="middle">$sdd-plan · $sdd-direct</text>
+    <text x="164" y="414" class="sans" font-size="10.5" fill="#64748b" text-anchor="middle">Protected-branch &amp; scope guards</text>
+
+    <!-- ==================== ARROWS COL 1 <-> COL 2 ==================== -->
+    <line x1="294" y1="156" x2="364" y2="156" stroke="#0284c7" stroke-width="2" marker-end="url(#arr-cyan-l)"/>
+    <text x="330" y="138" class="mono" font-size="9.5" font-weight="700" fill="#0369a1" text-anchor="middle">APPROVE</text>
+    <text x="330" y="150" class="mono" font-size="9" fill="#475569" text-anchor="middle">plan / direct</text>
+    <text x="330" y="172" class="mono" font-size="9" fill="#475569" text-anchor="middle">wave gate</text>
+
+    <line x1="364" y1="298" x2="298" y2="298" stroke="#059669" stroke-width="2" marker-end="url(#arr-emerald-l)"/>
+    <text x="330" y="280" class="mono" font-size="9.5" font-weight="700" fill="#047857" text-anchor="middle">EVIDENCE</text>
+    <text x="330" y="292" class="mono" font-size="9" fill="#475569" text-anchor="middle">plan-view</text>
+    <text x="330" y="314" class="mono" font-size="9" fill="#475569" text-anchor="middle">plain recap</text>
+
+    <!-- ==================== COLUMN 2: DETERMINISTIC ENGINEERING SHELL ==================== -->
+    <rect x="368" y="76" width="492" height="372" rx="14" fill="#ffffff" fill-opacity="0.96" stroke="#0284c7" stroke-opacity="0.45" stroke-width="1.5"/>
+    <text x="388" y="100" class="mono" font-size="10.5" font-weight="700" fill="#0369a1" letter-spacing="0.8">DETERMINISTIC ENGINEERING SHELL · 0 LLM TOKENS</text>
+
+    <rect x="388" y="116" width="452" height="68" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-opacity="0.38" stroke-width="1"/>
+    <text x="404" y="140" class="sans" font-size="14" font-weight="700" fill="#0f172a">sdd_stage.py · Deterministic Stage Plumbing CLI</text>
+    <text x="404" y="162" class="mono" font-size="9.6" fill="#334155">plan-init · plan-render · verify-prep · verify-finalize · deliver-prep</text>
+
+    <!-- Freshness & Baselines -->
+    <rect x="388" y="202" width="218" height="130" rx="10" fill="#f8fafc" stroke="#0284c7" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="402" y="224" class="sans" font-size="13" font-weight="700" fill="#0c4a6e">Freshness &amp; Baselines</text>
+    <text x="402" y="246" class="sans" font-size="11.5" fill="#334155">• SHA256 code &amp; Plan lock</text>
+    <text x="402" y="266" class="sans" font-size="11.5" fill="#334155">• Any edit invalidates Passed</text>
+    <text x="402" y="286" class="sans" font-size="11.5" fill="#334155">• b1..bN verified checkpoints</text>
+    <text x="402" y="306" class="sans" font-size="11.5" fill="#334155">• Archive / git revert rollback</text>
+    <text x="402" y="321" class="mono" font-size="9.1" fill="#0369a1">Protected-Branch Hard Guard</text>
+
+    <!-- Atomic Trace & Ledger -->
+    <rect x="622" y="202" width="218" height="130" rx="10" fill="#f8fafc" stroke="#7c3aed" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="636" y="224" class="sans" font-size="13" font-weight="700" fill="#4c1d95">Atomic Trace &amp; Ledger</text>
+    <text x="636" y="246" class="sans" font-size="11.5" fill="#334155">• SessionStart / Stop hooks</text>
+    <text x="636" y="266" class="sans" font-size="11.5" fill="#334155">• Real edits &amp; cmd exit codes</text>
+    <text x="636" y="286" class="sans" font-size="11.5" fill="#334155">• external_edit watermark</text>
+    <text x="636" y="306" class="sans" font-size="11.5" fill="#334155">• Bounded CLI: summary/blame</text>
+    <text x="636" y="321" class="mono" font-size="9.1" fill="#6d28d9">evidence-ledger.jsonl · Audited</text>
+
+    <line x1="497" y1="184" x2="497" y2="200" stroke="#0284c7" stroke-width="1.5"/>
+    <line x1="731" y1="184" x2="731" y2="200" stroke="#7c3aed" stroke-width="1.5"/>
+    <line x1="497" y1="332" x2="497" y2="348" stroke="#d97706" stroke-width="1.5"/>
+    <line x1="731" y1="332" x2="731" y2="348" stroke="#d97706" stroke-width="1.5"/>
+
+    <!-- Repository Artifacts -->
+    <rect x="388" y="350" width="452" height="78" rx="10" fill="url(#ssot-bg-l)" stroke="#d97706" stroke-opacity="0.55" stroke-width="1.3"/>
+    <text x="404" y="374" class="sans" font-size="14" font-weight="700" fill="#78350f">Repository Artifacts &amp; Git Truth  (Sole Source of Truth)</text>
+    <text x="404" y="396" class="mono" font-size="10.4" fill="#92400e">plan-index.md · plans/0N-*.md · verify.md · delivery.md · .memory/</text>
+    <text x="404" y="415" class="sans" font-size="11" fill="#475569">Plain Markdown &amp; JSONL in Git · Zero third-party deps · 100% auditable</text>
+
+    <!-- ==================== ARROWS COL 2 <-> COL 3 ==================== -->
+    <line x1="864" y1="168" x2="920" y2="168" stroke="#7c3aed" stroke-width="2" marker-start="url(#arr-violet-l)" marker-end="url(#arr-violet-l)"/>
+    <text x="892" y="152" class="mono" font-size="9.5" font-weight="700" fill="#6d28d9" text-anchor="middle">DISPATCH</text>
+    <text x="892" y="185" class="mono" font-size="9" fill="#475569" text-anchor="middle">spec + lock</text>
+
+    <line x1="864" y1="388" x2="920" y2="388" stroke="#d97706" stroke-width="2" marker-start="url(#arr-gold-l)" marker-end="url(#arr-gold-l)"/>
+    <text x="892" y="372" class="mono" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="middle">HARVEST</text>
+    <text x="892" y="405" class="mono" font-size="9" fill="#475569" text-anchor="middle">hook facts</text>
+
+    <!-- ==================== COLUMN 3: EXECUTION & HARNESSES ==================== -->
+    <rect x="924" y="76" width="240" height="178" rx="14" fill="#ffffff" fill-opacity="0.94" stroke="#7c3aed" stroke-opacity="0.4" stroke-width="1.2"/>
+    <text x="940" y="100" class="mono" font-size="10.5" font-weight="700" fill="#6d28d9" letter-spacing="0.8">AGENT EXECUTION PLANE</text>
+    <text x="940" y="122" class="sans" font-size="12.5" font-weight="600" fill="#0f172a">Explicit Stage &amp; Delegation</text>
+
+    <rect x="940" y="134" width="208" height="32" rx="7" fill="#f0f9ff" stroke="#0284c7" stroke-opacity="0.35" stroke-width="0.9"/>
+    <text x="950" y="154" class="mono" font-size="10" fill="#0369a1">1. Explicit Skills ($sdd-*)</text>
+
+    <rect x="940" y="174" width="208" height="32" rx="7" fill="#f5f3ff" stroke="#7c3aed" stroke-opacity="0.35" stroke-width="0.9"/>
+    <text x="950" y="194" class="mono" font-size="10" fill="#5b21b6">2. $sdd-agents Worker/Verifier</text>
+
+    <rect x="940" y="214" width="208" height="28" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>
+    <text x="950" y="232" class="mono" font-size="10" fill="#475569">3. Feature Branch &amp; Worktrees</text>
+
+    <rect x="924" y="274" width="240" height="174" rx="14" fill="#ffffff" fill-opacity="0.94" stroke="#d97706" stroke-opacity="0.45" stroke-width="1.2"/>
+    <text x="940" y="298" class="mono" font-size="10.5" font-weight="700" fill="#b45309" letter-spacing="0.8">MULTI-HARNESS ADAPTERS</text>
+    <text x="940" y="320" class="sans" font-size="13" font-weight="600" fill="#0f172a">AGY · Codex · Pi · Copilot</text>
+    <text x="940" y="346" class="sans" font-size="11.5" fill="#334155">• .agents/hooks.json (AGY)</text>
+    <text x="940" y="368" class="sans" font-size="11.5" fill="#334155">• .codex/hooks.json (Codex)</text>
+    <text x="940" y="390" class="sans" font-size="11.5" fill="#334155">• .pi/extensions/sdd-checks.ts</text>
+    <text x="940" y="412" class="sans" font-size="11.5" fill="#334155">• sdd-sync one-command rollout</text>
+    <text x="940" y="434" class="mono" font-size="10" fill="#b45309">Portable Python 3.10+ Stdlib</text>
+
+    <!-- Footer Legend Strip -->
+    <g class="mono" font-size="10" fill="#475569">
+      <circle cx="44" cy="474" r="3.5" fill="#0284c7"/>
+      <text x="55" y="477.5">Human Control &amp; Stage Gates</text>
+      <circle cx="256" cy="474" r="3.5" fill="#059669"/>
+      <text x="267" y="477.5">Verified Evidence &amp; Plain Recaps</text>
+      <circle cx="496" cy="474" r="3.5" fill="#7c3aed"/>
+      <text x="507" y="477.5">Isolated Execution &amp; Delegation</text>
+      <circle cx="728" cy="474" r="3.5" fill="#d97706"/>
+      <text x="739" y="477.5">Git Artifacts &amp; Atomic Trace SSOT</text>
+    </g>
+  </g>
+
+  <rect x="0.75" y="0.75" width="1198.5" height="498.5" rx="18" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+</svg>

@@ -16,6 +16,7 @@
 ├── README.md
 ├── README.zh-CN.md
 ├── docs/
+│   ├── assets/ (hero-{dark,light}.svg, arch-{dark,light}.svg, workflow-{dark,light}.svg)
 │   ├── philosophy.md
 │   ├── workflow.md
 │   ├── harnesses.md
@@ -53,6 +54,7 @@
 | `LICENSE` | MIT open-source license. |
 | `README.md` | Concise English landing page, value proposition, quick start, and documentation index. |
 | `README.zh-CN.md` | Simplified Chinese landing page, value proposition, quick start, and documentation index. |
+| `docs/assets/` | Dual-theme (Light/Dark) custom vector SVGs for Hero banner, System Architecture, and End-to-End Workflow diagrams. |
 | `docs/philosophy.md` | Architecture and design philosophy explaining why Gantry-SDD exists and how it splits human control from deterministic engineering. |
 | `docs/workflow.md` | Detailed lifecycle guide for all SDD stages, Baselines, `$sdd-direct`, `$sdd-run`, `$sdd-agents`, and `$sdd-root`. |
 | `docs/harnesses.md` | Harness integration guide for Antigravity (AGY), Codex, Pi, GitHub Copilot, and generic AGENTS-compatible tools. |

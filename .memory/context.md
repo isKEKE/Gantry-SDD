@@ -11,6 +11,8 @@ None
 
 ## Recent Activity
 
+2026-12-20 — direct: Upgraded `README.md`, `README.zh-CN.md`, and `docs/workflow.md` to DreamWiki-inspired editorial layout with 6 custom Light/Dark vector SVGs (`docs/assets/hero-*.svg`, `arch-*.svg`, `workflow-*.svg`) under explicit `$sdd-root`; `README.md`, `README.zh-CN.md`, `docs/workflow.md`, `docs/assets/*.svg`, `.memory/project-map.md`.
+
 2026-12-20 — direct: Replaced misaligned ASCII architecture boxes in `README.md` and `README.zh-CN.md` with GitHub-native Mermaid `flowchart LR` diagrams; .sdd/direct/2026-12-20-readme-mermaid-diagram.md
 
 2026-12-20 — direct: Prepared Gantry-SDD for public MIT open-source release on GitHub: removed tracked `.codex/.env`, decoupled `sdd_sync.py` defaults to GitHub with `$SDD_SYNC_SOURCE`/`$SDD_SYNC_FALLBACK_URL`/`$SDD_SYNC_LOCAL_PATH` and `~/.config/sdd-sync/config.json` overrides, added `LICENSE`, rewrote bilingual `README.md` / `README.zh-CN.md`, and created `docs/` (`philosophy.md`, `workflow.md`, `harnesses.md`, `sync-and-upgrade.md`); `LICENSE`, `README.md`, `README.zh-CN.md`, `docs/*`, `AGENTS.md`, `.gitignore`, `.agents/scripts/sdd_sync.py`, `tests/test_sdd_checks.py`.
@@ -24,8 +26,6 @@ None
 2026-12-16 — direct: Added V1 Repo-Local Atomic Trace Layer (`sdd_trace.py`) with `SessionStart`/`Stop` hooks across AGY, Codex, and Pi, working-tree watermark `external_edit` detection, credential-only redaction preserving real paths, deterministic `evidence-ledger.jsonl` compilation, bounded query CLI (`summary`/`blame`/`timeline`/`query`/`show`), lean `ev:<NNN>#...` backfill templates/skills, and offline HTML Trace card in `plan-view.html`; `.agents/scripts/sdd_trace.py`, `.agents/hooks.json`, `.codex/hooks.json`, `.pi/extensions/sdd-checks.ts`, `.codex/hooks/check_iteration_names.py`, `.gitignore`, `.agents/skills/**`, `AGENTS.md`, `README.md`, `.github/copilot-instructions.md`, `tests/test_sdd_checks.py`.
 
 2026-12-11 — direct: Added explicit `$sdd-direct` fast-path skill with read-only default conversation and interactive confirmation gate, reserved `.sdd/direct/YYYY-MM-DD-<short-slug>.md` validation in `check_iteration_names.py`, isolated clean starter memory templates under `.agents/skills/sdd-memory/assets/*.template` with auto-bootstrap when absent, and added Antigravity (AGY) `.agents/hooks.json` + `check_repository.py --agy-stop` adapter; `.agents/skills/sdd-direct/`, `.agents/skills/sdd-memory/`, `.agents/hooks.json`, `.agents/scripts/check_repository.py`, `AGENTS.md`, `README.md`, `.github/copilot-instructions.md`, `.codex/hooks/check_iteration_names.py`, `tests/`.
-
-2026-12-09 — direct: Redesigned `sdd-agents` around Worker + fresh-context Verifier + `$sdd-agents $sdd-run` loops (retired Delivery agent, allowed transparent read-only exploration outside `sdd-agents`), replaced copy-paste envelopes with thin Pointer+Delta briefs (`worker-brief.md`, `verifier-brief.md`), unlocked within-Plan parallel Tasks via Single-Writer + isolated/shared workspace + Integration Gate, and aligned with SDD v2 feature-branch/Active Wave/`Baselined (bN)` guards; `.agents/skills/sdd-agents/`, `AGENTS.md`, `sdd-run`, `sdd-plan`, `sdd-memory`, `sdd-verify`, `README.md`, `tests/`.
 
 ## Next Action
 None
