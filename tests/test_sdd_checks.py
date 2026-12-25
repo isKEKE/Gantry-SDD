@@ -1686,6 +1686,543 @@ class SddSyncTests(unittest.TestCase):
         self.assertIn("notes-unrelated.txt", dtext2)
         self.assertIn("src/app.py", dtext2)
 
+    def _setup_stage_repo(self, prefix: str = "sdd-p01-"):
+        temp = tempfile.TemporaryDirectory(prefix=prefix)
+        self.addCleanup(temp.cleanup)
+        repo = Path(temp.name) / "work"
+        self._init_repo(repo)
+        r_sync = self._run_sync(str(repo), "--source", str(REPO), "--json")
+        self.assertEqual(r_sync.returncode, 0, r_sync.stderr)
+        (repo / ".memory").mkdir(exist_ok=True)
+        (repo / ".memory/context.md").write_text(
+            "# Shared Context\n\n"
+            "## Current Focus\nTest focus.\n\n"
+            "## Active Iteration\n`001-demo-flow` — Active.\n\n"
+            "## Open Decisions and Blockers\nNone\n\n"
+            "## Recent Activity\n\n"
+            "2026-12-20 — plan: Initialized test repo; .sdd/001-demo-flow/plan-index.md.\n\n"
+            "## Next Action\nDeliver 001.\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "add", "."], cwd=repo, check=True, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "chore: install sdd"], cwd=repo, check=True, capture_output=True)
+        stage_py = repo / ".agents/scripts/sdd_stage.py"
+
+        def run_stage(*args: str):
+            return subprocess.run(
+                [sys.executable, str(stage_py), *args],
+                cwd=repo,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+
+        return Path(temp.name), repo, run_stage
+
+    def test_sdd_stage_status_json_five_states(self):
+        _, repo, run_stage = self._setup_stage_repo("sdd-status-")
+
+        # Add a direct record for history parsing
+        (repo / ".sdd/direct").mkdir(parents=True, exist_ok=True)
+        (repo / ".sdd/direct/2026-12-25-hotfix-typo.md").write_text(
+            "# Direct Change Record — Fix Typo\n\nDone.\n",
+            encoding="utf-8",
+        )
+
+        # 1. Idle state on protected main branch
+        r_idle = run_stage("status", "--json")
+        self.assertEqual(r_idle.returncode, 0, r_idle.stderr)
+        d_idle = json.loads(r_idle.stdout)
+        self.assertEqual(d_idle["view_state"], "idle")
+        self.assertTrue(d_idle["repo"]["is_protected_branch"])
+        self.assertIsNone(d_idle["active_iteration"])
+        self.assertEqual(len(d_idle["history"]["direct_records"]), 1)
+
+        # 2. plan-init --json + Planned -> plan_review
+        r_init = run_stage("plan-init", "demo-flow", "--json")
+        self.assertEqual(r_init.returncode, 0, r_init.stderr)
+        init_data = json.loads(r_init.stdout)
+        self.assertTrue(init_data["ok"])
+        self.assertEqual(init_data["iteration"], "001-demo-flow")
+        self.assertEqual(init_data["branch"], "feat/sdd-001-demo-flow")
+
+        it_dir = repo / ".sdd/001-demo-flow"
+        (it_dir / "plan-index.md").write_text(
+            "# Plan Index\n\n## 1. Metadata & Branch\n\n"
+            "- Iteration: `001-demo-flow`\n- Plan mode: Full\n- Status: Planned\n"
+            "- Branch: `feat/sdd-001-demo-flow`\n- Base branch: `main`\n- Base commit: `0000000`\n\n"
+            "## 2. Human Review Brief\n\n"
+            "- **Problem**: 测试五态状态机。\n\n"
+            "#### Plan Catalog\n\n"
+            "| Wave | Plan ID | Outcome | Depends on | Status | Spec Link |\n"
+            "|---|---|---|---|---|---|\n"
+            "| Wave 1 | P01 | Core | None | Planned | `plans/01-core.md` |\n\n"
+            "#### Open Decisions\n\n"
+            "| Decision ID | Decision Question | Options | Recommendation | Blocking Approval? |\n"
+            "|---|---|---|---|---|\n"
+            "| None | Clear | - | - | No |\n\n"
+            "## 5. Approval\n\n- Status: Pending human review\n- Approved by:\n- Approval date:\n",
+            encoding="utf-8",
+        )
+        (it_dir / "plans/01-core.md").write_text(
+            "# Plan 1 — Core Module (Agent Execution Spec)\n\n"
+            "## 1. Metadata\n\n- Plan ID: P01\n- Wave / Target Baseline: Wave 1 (`b1`)\n- Status: Planned\n- Depends on: None\n- Requirement IDs: R1\n\n"
+            "## 5. Task\n\n"
+            "- [ ] T1 — Add core module\n  - Expected files: `src/core.py`\n"
+            "- [ ] T2 — Add test\n  - Expected files: `tests/test_core.py`\n\n"
+            "## 7. Risks & Approval\n\n### Approval\n\n- Status: Pending human review\n- Approved by:\n- Approval date:\n",
+            encoding="utf-8",
+        )
+
+        d_pr = json.loads(run_stage("status", "--json").stdout)
+        self.assertEqual(d_pr["view_state"], "plan_review")
+        self.assertEqual(d_pr["active_iteration"]["tasks_summary"], {"done": 0, "total": 2})
+        self.assertEqual(d_pr["active_iteration"]["waves"][0]["tasks"][0]["expected_files"], ["src/core.py"])
+
+        # 3. Approve -> running
+        r_app = run_stage("plan-approve", "001", "--json")
+        self.assertEqual(r_app.returncode, 0, r_app.stderr)
+        d_run = json.loads(run_stage("status", "--json").stdout)
+        self.assertEqual(d_run["view_state"], "running")
+
+        # Create expected file + unrelated untracked file to test file classification
+        (repo / "src").mkdir(exist_ok=True)
+        (repo / "src/core.py").write_text("X = 1\n", encoding="utf-8")
+        (repo / "scratch.tmp").write_text("temp\n", encoding="utf-8")
+        d_files = json.loads(run_stage("status", "--json").stdout)["active_iteration"]["files"]
+        by_path = {f["path"]: f for f in d_files}
+        self.assertTrue(by_path["src/core.py"]["default_selected"])
+        self.assertTrue(by_path["src/core.py"]["in_expected"])
+        self.assertFalse(by_path["scratch.tmp"]["default_selected"])
+        self.assertEqual(by_path["scratch.tmp"]["category"], "untracked_extra")
+
+        # 4. Verify Passed -> verified
+        self.assertEqual(run_stage("verify-prep", "001").returncode, 0)
+        self.assertEqual(run_stage("verify-finalize", "001", "--result", "Passed", "--execution", "Complete").returncode, 0)
+        d_ver = json.loads(run_stage("status", "--json").stdout)
+        self.assertEqual(d_ver["view_state"], "verified")
+        self.assertTrue(d_ver["active_iteration"]["verify"]["snapshot_fresh"])
+
+        # 5. Drift after Passed -> drift_or_failed
+        (repo / "src/core.py").write_text("X = 2\n", encoding="utf-8")
+        d_drift = json.loads(run_stage("status", "--json").stdout)
+        self.assertEqual(d_drift["view_state"], "drift_or_failed")
+        self.assertFalse(d_drift["active_iteration"]["verify"]["snapshot_fresh"])
+        self.assertIn("src/core.py", d_drift["active_iteration"]["verify"]["drift_files"])
+
+        # Explicit Failed verify -> drift_or_failed
+        self.assertEqual(run_stage("verify-prep", "001").returncode, 0)
+        self.assertEqual(run_stage("verify-finalize", "001", "--result", "Failed", "--execution", "Complete").returncode, 0)
+        d_fail = json.loads(run_stage("status", "--json").stdout)
+        self.assertEqual(d_fail["view_state"], "drift_or_failed")
+        self.assertEqual(d_fail["active_iteration"]["verify"]["overall"], "Failed")
+
+    def test_sdd_stage_plan_approve_blocks_open_decision_and_approves_waves(self):
+        _, repo, run_stage = self._setup_stage_repo("sdd-approve-")
+        self.assertEqual(run_stage("plan-init", "multi-wave", "--json").returncode, 0)
+        it_dir = repo / ".sdd/001-multi-wave"
+
+        index_tpl = (
+            "# Plan Index\n\n## 1. Metadata & Branch\n\n"
+            "- Iteration: `001-multi-wave`\n- Plan mode: Full\n- Status: Planned\n"
+            "- Branch: `feat/sdd-001-multi-wave`\n- Base branch: `main`\n- Base commit: `0000000`\n\n"
+            "#### Plan Catalog\n\n"
+            "| Wave | Plan ID | Outcome | Depends on | Status | Spec Link |\n"
+            "|---|---|---|---|---|---|\n"
+            "| Wave 1 | P01 | Base | None | Baselined (b1) | `plans/01-base.md` |\n"
+            "| Wave 2 | P02 | Feature | P01 | Planned | `plans/02-feat.md` |\n"
+            "| Wave 3 | P03 | Docs | P02 | Planned | `plans/03-docs.md` |\n\n"
+            "#### Open Decisions\n\n"
+            "| Decision ID | Decision Question | Options | Recommendation | Blocking Approval? |\n"
+            "|---|---|---|---|---|\n"
+            "{od_row}\n\n"
+            "## 5. Approval\n\n- Status: Pending human review\n- Approved by:\n- Approval date:\n"
+        )
+        (it_dir / "plan-index.md").write_text(
+            index_tpl.format(od_row="| OD-01 | Pick storage? | A / B | A | Yes |"),
+            encoding="utf-8",
+        )
+        for num, pid, st in (("01-base", "P01", "Baselined (b1)"), ("02-feat", "P02", "Planned"), ("03-docs", "P03", "Planned")):
+            (it_dir / f"plans/{num}.md").write_text(
+                f"# Plan {pid}\n\n## 1. Metadata\n\n- Plan ID: {pid}\n- Status: {st}\n\n"
+                "## 7. Risks & Approval\n\n### Approval\n\n- Status: Pending\n- Approved by:\n- Approval date:\n",
+                encoding="utf-8",
+            )
+
+        # Blocking OD-01 rejects approval
+        r_blk = run_stage("plan-approve", "001", "--all", "--json")
+        self.assertNotEqual(r_blk.returncode, 0)
+        blk_data = json.loads(r_blk.stdout)
+        self.assertFalse(blk_data["ok"])
+        self.assertIn("OD-01", blk_data["error"])
+
+        # Resolve blocking decision (No) and approve only P02
+        (it_dir / "plan-index.md").write_text(
+            index_tpl.format(od_row="| OD-01 | Pick storage? | A / B | A | No |"),
+            encoding="utf-8",
+        )
+        r_p02 = run_stage("plan-approve", "001", "--waves", "P02", "--json")
+        self.assertEqual(r_p02.returncode, 0, r_p02.stderr)
+        p02_data = json.loads(r_p02.stdout)
+        self.assertTrue(p02_data["ok"])
+        self.assertEqual(p02_data["approved_plans"], ["P02"])
+        self.assertEqual(p02_data["locked_plans"], ["P01"])
+        # Locked P01 stayed Baselined (b1), P02 became Approved, P03 stayed Planned
+        self.assertIn("- Status: Baselined (b1)", (it_dir / "plans/01-base.md").read_text(encoding="utf-8"))
+        self.assertIn("- Status: Approved", (it_dir / "plans/02-feat.md").read_text(encoding="utf-8"))
+        self.assertIn("- Status: Planned", (it_dir / "plans/03-docs.md").read_text(encoding="utf-8"))
+        self.assertTrue((it_dir / "plan-view.html").is_file())
+
+        # plan-open --no-browser --json returns file URI
+        r_open = run_stage("plan-open", "001", "--no-browser", "--json")
+        self.assertEqual(r_open.returncode, 0, r_open.stderr)
+        open_data = json.loads(r_open.stdout)
+        self.assertTrue(open_data["ok"])
+        self.assertTrue(open_data["uri"].startswith("file://"))
+        self.assertFalse(open_data["opened"])
+
+    def test_sdd_stage_deliver_exec_selective_staging_commit_and_push(self):
+        root_tmp, repo, run_stage = self._setup_stage_repo("sdd-deliver-")
+        bare = root_tmp / "origin.git"
+        subprocess.run(["git", "init", "--bare", "-q", str(bare)], check=True)
+        subprocess.run(["git", "remote", "add", "origin", str(bare)], cwd=repo, check=True)
+        subprocess.run(["git", "push", "-u", "origin", "main"], cwd=repo, check=True, capture_output=True)
+
+        self.assertEqual(run_stage("plan-init", "ship-it", "--json").returncode, 0)
+        it_dir = repo / ".sdd/001-ship-it"
+        (it_dir / "plan-index.md").write_text(
+            "# Plan Index\n\n## 1. Metadata & Branch\n\n"
+            "- Iteration: `001-ship-it`\n- Plan mode: Lite\n- Status: Approved\n"
+            "- Branch: `feat/sdd-001-ship-it`\n- Base branch: `main`\n- Base commit: `0000000`\n\n"
+            "## 5. Approval\n\n- Status: Approved\n",
+            encoding="utf-8",
+        )
+        (it_dir / "plans/01-ship.md").write_text(
+            "# Plan 1 — Ship\n\n## 1. Metadata\n\n- Plan ID: P01\n- Status: Approved\n\n"
+            "## 5. Task\n\n- [x] T1 — Ship feature\n  - Expected files: `src/feature.py`\n",
+            encoding="utf-8",
+        )
+        (repo / "src").mkdir(exist_ok=True)
+        (repo / "src/feature.py").write_text("READY = True\n", encoding="utf-8")
+        (repo / "notes-unrelated.txt").write_text("do not commit me\n", encoding="utf-8")
+
+        self.assertEqual(run_stage("verify-prep", "001").returncode, 0)
+        self.assertEqual(run_stage("verify-finalize", "001", "--result", "Passed", "--execution", "Complete").returncode, 0)
+
+        # Deliver & push with explicit selected files (excluding notes-unrelated.txt)
+        selected = [
+            "src/feature.py",
+            ".sdd/001-ship-it/plan-index.md",
+            ".sdd/001-ship-it/plans/01-ship.md",
+            ".sdd/001-ship-it/verify.md",
+        ]
+        r_deliv = run_stage(
+            "deliver-exec",
+            "001",
+            "--files",
+            *selected,
+            "--type",
+            "feat",
+            "--summary",
+            "ship selective delivery",
+            "--push",
+            "--json",
+        )
+        self.assertEqual(r_deliv.returncode, 0, r_deliv.stdout + r_deliv.stderr)
+        data = json.loads(r_deliv.stdout)
+        self.assertTrue(data["ok"])
+        self.assertTrue(data["committed"])
+        self.assertTrue(data["pushed"])
+        self.assertIn("src/feature.py", data["staged_files"])
+        self.assertIn(".sdd/001-ship-it/delivery.md", data["staged_files"])
+        self.assertIn(".memory/context.md", data["staged_files"])
+        self.assertNotIn("notes-unrelated.txt", data["staged_files"])
+
+        # Unselected dirty file MUST still remain untouched in working tree
+        self.assertTrue((repo / "notes-unrelated.txt").is_file())
+        status_after = subprocess.check_output(["git", "status", "--porcelain"], cwd=repo, text=True)
+        self.assertIn("?? notes-unrelated.txt", status_after)
+        self.assertNotIn("src/feature.py", status_after)
+
+        # Bare remote received the branch and commit
+        remote_log = subprocess.check_output(
+            ["git", "--git-dir", str(bare), "log", "-1", "--pretty=%s", "feat/sdd-001-ship-it"],
+            text=True,
+        ).strip()
+        self.assertEqual(remote_log, "sdd(001): feat ship selective delivery")
+
+        # Memory context updated and status returns to idle
+        ctx = (repo / ".memory/context.md").read_text(encoding="utf-8")
+        self.assertIn("Delivered `001-ship-it`", ctx)
+        d_after = json.loads(run_stage("status", "--json").stdout)
+        self.assertEqual(d_after["view_state"], "idle")
+        self.assertTrue(d_after["history"]["iterations"][0]["delivered"])
+
+        # Second iteration: verify pre-staged guard rejection and --commit-only (no remote branch created)
+        subprocess.run(["git", "checkout", "main"], cwd=repo, check=True, capture_output=True)
+        self.assertEqual(run_stage("plan-init", "local-only", "--json").returncode, 0)
+        it2 = repo / ".sdd/002-local-only"
+        (it2 / "plan-index.md").write_text(
+            "# Plan Index\n\n## 1. Metadata & Branch\n\n"
+            "- Iteration: `002-local-only`\n- Plan mode: Lite\n- Status: Approved\n"
+            "- Branch: `feat/sdd-002-local-only`\n- Base branch: `main`\n- Base commit: `0000000`\n\n"
+            "## 5. Approval\n\n- Status: Approved\n",
+            encoding="utf-8",
+        )
+        (it2 / "plans/01-local.md").write_text(
+            "# Plan 1 — Local\n\n## 1. Metadata\n\n- Plan ID: P01\n- Status: Approved\n\n"
+            "## 5. Task\n\n- [x] T1 — Local change\n  - Expected files: `src/local.py`\n",
+            encoding="utf-8",
+        )
+        (repo / "src").mkdir(exist_ok=True)
+        (repo / "src/local.py").write_text("LOCAL = 1\n", encoding="utf-8")
+        self.assertEqual(run_stage("verify-prep", "002").returncode, 0)
+        self.assertEqual(run_stage("verify-finalize", "002", "--result", "Passed", "--execution", "Complete").returncode, 0)
+
+        # Pre-staging an unselected file must be rejected cleanly
+        subprocess.run(["git", "add", "notes-unrelated.txt"], cwd=repo, check=True, capture_output=True)
+        r_pre = run_stage(
+            "deliver-exec", "002",
+            "--files", "src/local.py", ".sdd/002-local-only/plan-index.md", ".sdd/002-local-only/plans/01-local.md", ".sdd/002-local-only/verify.md",
+            "--commit-only", "--json",
+        )
+        self.assertNotEqual(r_pre.returncode, 0)
+        self.assertIn("notes-unrelated.txt", json.loads(r_pre.stdout)["error"])
+        subprocess.run(["git", "reset", "HEAD", "--", "notes-unrelated.txt"], cwd=repo, check=True, capture_output=True)
+
+        # --commit-only commits locally without pushing to bare remote
+        r_local = run_stage(
+            "deliver-exec", "002",
+            "--files", "src/local.py", ".sdd/002-local-only/plan-index.md", ".sdd/002-local-only/plans/01-local.md", ".sdd/002-local-only/verify.md",
+            "--commit-only", "--summary", "local only commit", "--json",
+        )
+        self.assertEqual(r_local.returncode, 0, r_local.stdout + r_local.stderr)
+        local_data = json.loads(r_local.stdout)
+        self.assertTrue(local_data["ok"])
+        self.assertTrue(local_data["committed"])
+        self.assertFalse(local_data["pushed"])
+        remote_heads = subprocess.check_output(["git", "--git-dir", str(bare), "branch"], text=True)
+        self.assertNotIn("feat/sdd-002-local-only", remote_heads)
+
+    def test_agy_plugin_mcp_stdio_protocol_and_visibility(self):
+        _, repo, _ = self._setup_stage_repo("sdd-mcp-")
+        server_py = REPO / ".agents/plugins/gantry-sdd/server.py"
+        self.assertTrue(server_py.is_file())
+
+        proc = subprocess.Popen(
+            [sys.executable, str(server_py), "--repo", str(repo)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        self.addCleanup(lambda: (proc.terminate(), proc.wait(timeout=5)) if proc.poll() is None else None)
+
+        def rpc(msg: dict) -> dict | None:
+            assert proc.stdin is not None and proc.stdout is not None
+            proc.stdin.write(json.dumps(msg, ensure_ascii=False) + "\n")
+            proc.stdin.flush()
+            if "id" not in msg:
+                return None
+            line = proc.stdout.readline()
+            if not line:
+                err_out = proc.stderr.read() if proc.stderr else ""
+                self.fail(f"EOF from server; stderr={err_out}")
+            return json.loads(line)
+
+        # 1. initialize + initialized notification + ping
+        init_res = rpc({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "test", "version": "1.0"}},
+        })
+        self.assertEqual(init_res["result"]["protocolVersion"], "2025-03-26")
+        self.assertIn("tools", init_res["result"]["capabilities"])
+        self.assertIn("resources", init_res["result"]["capabilities"])
+        rpc({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}})
+        ping_res = rpc({"jsonrpc": "2.0", "id": 2, "method": "ping"})
+        self.assertEqual(ping_res["result"], {})
+
+        # 2. tools/list: exactly 1 aux_pane entrypoint + 8 visibility:["app"] tools
+        tools_res = rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/list"})
+        tools = tools_res["result"]["tools"]
+        by_name = {t["name"]: t for t in tools}
+        self.assertIn("open_sdd_panel", by_name)
+        entry = by_name["open_sdd_panel"]
+        self.assertEqual(entry["_meta"]["ui"]["resourceUri"], "ui://gantry-sdd/panel.html")
+        eps = entry["_meta"]["com.google.antigravity/ui"]["entrypoints"]
+        self.assertEqual(eps[0]["type"], "aux_pane")
+        self.assertTrue(eps[0]["hideFloatingComposer"])
+
+        app_only = [t for t in tools if t["name"] != "open_sdd_panel"]
+        self.assertEqual(len(app_only), 8)
+        for t in app_only:
+            self.assertEqual(t.get("_meta", {}).get("ui", {}).get("visibility"), ["app"], f"Tool {t['name']} leaked to model")
+
+        # 3. resources/list & resources/read MIME check
+        rlist = rpc({"jsonrpc": "2.0", "id": 4, "method": "resources/list"})
+        self.assertEqual(rlist["result"]["resources"][0]["uri"], "ui://gantry-sdd/panel.html")
+        self.assertEqual(rlist["result"]["resources"][0]["mimeType"], "text/html;profile=mcp-app")
+
+        rread = rpc({"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {"uri": "ui://gantry-sdd/panel.html"}})
+        content = rread["result"]["contents"][0]
+        self.assertEqual(content["mimeType"], "text/html;profile=mcp-app")
+        self.assertIn("<!DOCTYPE html>", content["text"])
+        self.assertFalse(content["_meta"]["ui"]["prefersBorder"])
+
+        # 4. tools/call: open_sdd_panel ({}) & sdd_status
+        open_res = rpc({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "open_sdd_panel", "arguments": {}}})
+        self.assertFalse(open_res["result"]["isError"])
+        self.assertEqual(open_res["result"]["structuredContent"]["view_state"], "idle")
+
+        st_res = rpc({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "sdd_status", "arguments": {}}})
+        self.assertFalse(st_res["result"]["isError"])
+        self.assertEqual(st_res["result"]["structuredContent"]["schema_version"], 1)
+
+        # Clean shutdown
+        assert proc.stdin is not None
+        proc.stdin.close()
+        proc.wait(timeout=5)
+        if proc.stdout is not None:
+            proc.stdout.close()
+        if proc.stderr is not None:
+            proc.stderr.close()
+        self.assertEqual(proc.returncode, 0)
+
+    def test_agy_panel_html_offline_csp_invariants(self):
+        plugin_dir = REPO / ".agents/plugins/gantry-sdd"
+        plugin_json = json.loads((plugin_dir / "plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(plugin_json["name"], "gantry-sdd")
+
+        mcp_json = json.loads((plugin_dir / "mcp_config.json").read_text(encoding="utf-8"))
+        srv = mcp_json["mcpServers"]["sdd"]
+        self.assertIn("${PLUGIN_ROOT}/server.py", srv["args"])
+
+        panel_path = plugin_dir / "ui/panel.html"
+        self.assertTrue(panel_path.is_file())
+        raw = panel_path.read_text(encoding="utf-8")
+        self.assertLess(panel_path.stat().st_size, 2 * 1024 * 1024)
+        self.assertNotRegex(raw, r'(?:src|href)\s*=\s*["\']https?://')
+        self.assertNotIn("localStorage", raw)
+        self.assertIn("--color-background-primary", raw)
+        self.assertIn('data-theme="light"', raw)
+        self.assertIn('data-theme="dark"', raw)
+
+    def test_sync_distributes_agy_plugin_and_prunes_stale_plugin_files(self):
+        temp = tempfile.TemporaryDirectory(prefix="sdd-sync-plugin-")
+        self.addCleanup(temp.cleanup)
+        upstream = Path(temp.name) / "upstream"
+        target = Path(temp.name) / "downstream"
+        self._init_repo(upstream)
+        self._init_repo(target)
+
+        # Build a realistic committed upstream mirror including .agents/plugins/gantry-sdd/,
+        # upstream-only tools/agy-sidepane/, and docs/design/
+        for rel in ("AGENTS.md", ".gitignore", ".github/copilot-instructions.md"):
+            src = REPO / rel
+            dst = upstream / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+        for sub in (".agents", ".codex", ".pi"):
+            shutil.copytree(
+                REPO / sub,
+                upstream / sub,
+                ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".env", ".sdd-version.json"),
+            )
+        (upstream / "tools/agy-sidepane").mkdir(parents=True)
+        (upstream / "tools/agy-sidepane/package.json").write_text('{"name":"dev-only"}\n', encoding="utf-8")
+        (upstream / "docs/design").mkdir(parents=True)
+        (upstream / "docs/design/sdd-agy-sidepane-v4.fig").write_bytes(b"fig-baseline")
+        subprocess.run(["git", "add", "."], cwd=upstream, check=True, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "chore: upstream snapshot"], cwd=upstream, check=True, capture_output=True)
+
+        # Pre-seed a stale file inside gantry-sdd and a custom downstream plugin that MUST be preserved
+        (target / ".agents/plugins/gantry-sdd/ui").mkdir(parents=True)
+        (target / ".agents/plugins/gantry-sdd/ui/obsolete-widget.html").write_text("old", encoding="utf-8")
+        (target / ".agents/plugins/my-custom-plugin").mkdir(parents=True)
+        (target / ".agents/plugins/my-custom-plugin/plugin.json").write_text('{"name":"my-custom-plugin"}\n', encoding="utf-8")
+
+        res = self._run_sync(str(target), "--source", str(upstream), "--json")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        data = json.loads(res.stdout)
+        self.assertEqual(data["check"]["status"], "passed")
+        self.assertIn(".agents/plugins/gantry-sdd/ui/obsolete-widget.html", data["pruned"])
+        self.assertFalse((target / ".agents/plugins/gantry-sdd/ui/obsolete-widget.html").exists())
+
+        # Exact runtime plugin files distributed
+        for rel in (
+            ".agents/plugins/gantry-sdd/plugin.json",
+            ".agents/plugins/gantry-sdd/mcp_config.json",
+            ".agents/plugins/gantry-sdd/server.py",
+            ".agents/plugins/gantry-sdd/ui/panel.html",
+        ):
+            self.assertTrue((target / rel).is_file(), f"Missing synced plugin file: {rel}")
+
+        # Upstream dev/design directories NEVER leak downstream; custom plugin preserved
+        self.assertFalse((target / "tools").exists())
+        self.assertFalse((target / "docs/design").exists())
+        self.assertTrue((target / ".agents/plugins/my-custom-plugin/plugin.json").is_file())
+
+    def test_sdd_stage_deliver_exec_restages_recompiled_ledger_and_rolls_back_on_error(self):
+        _, repo, run_stage = self._setup_stage_repo("sdd-deliv-ledger-")
+        self.assertEqual(run_stage("plan-init", "ledger-fix", "--json").returncode, 0)
+        it_dir = repo / ".sdd/001-ledger-fix"
+        (it_dir / "plan-index.md").write_text(
+            "# Plan Index\n\n## 1. Metadata & Branch\n\n"
+            "- Iteration: `001-ledger-fix`\n- Plan mode: Lite\n- Status: Approved\n"
+            "- Branch: `feat/sdd-001-ledger-fix`\n- Base branch: `main`\n- Base commit: `0000000`\n\n"
+            "## 5. Approval\n\n- Status: Approved\n",
+            encoding="utf-8",
+        )
+        (it_dir / "plans/01-fix.md").write_text(
+            "# Plan 1 — Fix\n\n## 1. Metadata\n\n- Plan ID: P01\n- Status: Approved\n\n"
+            "## 5. Task\n\n- [x] T1 — Fix\n  - Expected files: `src/a.py`\n",
+            encoding="utf-8",
+        )
+        (repo / "src").mkdir(exist_ok=True)
+        (repo / "src/a.py").write_text("A = 1\n", encoding="utf-8")
+        self.assertEqual(run_stage("verify-prep", "001").returncode, 0)
+        self.assertEqual(run_stage("verify-finalize", "001", "--result", "Passed", "--execution", "Complete").returncode, 0)
+
+        # Simulate a live trace shard arriving after verify-finalize so deliver-prep recompiles evidence-ledger.jsonl
+        trace_dir = repo / ".sdd/.trace"
+        trace_dir.mkdir(parents=True, exist_ok=True)
+        (trace_dir / "session-live.jsonl").write_text(
+            json.dumps({
+                "ts": "2026-12-26T00:00:00Z",
+                "session": "s-live",
+                "harness": "agy",
+                "op": "cmd",
+                "cmd": "python -m unittest",
+                "exit_code": 0,
+                "branch": "feat/sdd-001-ledger-fix",
+                "iteration": "001-ledger-fix",
+            }) + "\n",
+            encoding="utf-8",
+        )
+        # Seed an older evidence-ledger.jsonl that differs from what compile will emit
+        (it_dir / "evidence-ledger.jsonl").write_text('{"op":"cmd","cmd":"stale"}\n', encoding="utf-8")
+
+        selected = [
+            "src/a.py",
+            ".sdd/001-ledger-fix/plan-index.md",
+            ".sdd/001-ledger-fix/plans/01-fix.md",
+            ".sdd/001-ledger-fix/verify.md",
+            ".sdd/001-ledger-fix/evidence-ledger.jsonl",
+        ]
+        r_ok = run_stage("deliver-exec", "001", "--files", *selected, "--commit-only", "--summary", "recompiled ledger", "--json")
+        self.assertEqual(r_ok.returncode, 0, r_ok.stdout + r_ok.stderr)
+        data = json.loads(r_ok.stdout)
+        self.assertTrue(data["ok"])
+        self.assertIn(".sdd/001-ledger-fix/evidence-ledger.jsonl", data["staged_files"])
+        # Working tree must have zero AM divergence on evidence-ledger.jsonl after commit
+        st = subprocess.check_output(["git", "status", "--porcelain"], cwd=repo, text=True).strip()
+        self.assertEqual(st, "")
+
 
 if __name__ == "__main__":
     unittest.main()

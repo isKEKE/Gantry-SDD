@@ -1,0 +1,16 @@
+{
+  "name": "gantry-sdd-agy-sidepane",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Upstream single-file HTML builder for the repo-scoped Gantry-SDD AGY MCP App side pane.",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.0.1",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.2"
+  }
+}

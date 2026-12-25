@@ -160,7 +160,7 @@ Gantry-SDD separates portable repository rules and Python CLIs from thin host ad
 
 | Harness | Support | Integration |
 | :--- | :---: | :--- |
-| **Antigravity (AGY)** | Native Hooks + Skills | `.agents/hooks.json` (`SessionStart`/`Stop` checks & atomic trace) + `.agents/skills/` |
+| **Antigravity (AGY)** | Native Hooks + Skills + Side-Pane Plugin | `.agents/hooks.json` (`SessionStart`/`Stop` checks & trace) + `.agents/skills/` + repo-scoped MCP App side pane (`.agents/plugins/gantry-sdd/`, 0 downstream deps) |
 | **Codex CLI** | Native Hooks + Skills | `.codex/hooks.json` + `.codex/config.toml` + `agents/openai.yaml` (`allow_implicit_invocation: false`) |
 | **Pi Coding Agent** | Native Extension + Skills | `.pi/extensions/sdd-checks.ts` (`agent_settled` checks & trace) + `/skill:sdd-*` |
 | **GitHub Copilot** | Repository Instructions | `.github/copilot-instructions.md` + portable Python CLIs |
@@ -172,12 +172,16 @@ Gantry-SDD separates portable repository rules and Python CLIs from thin host ad
 <br />
 
 ```bash
-# Deterministic stage plumbing (0 LLM tokens)
-python .agents/scripts/sdd_stage.py plan-init 001-feature --mode full
+# Deterministic stage plumbing & 0-token actions
+python .agents/scripts/sdd_stage.py status --json
+python .agents/scripts/sdd_stage.py plan-init 001-feature --json
 python .agents/scripts/sdd_stage.py plan-render 001
+python .agents/scripts/sdd_stage.py plan-open 001
+python .agents/scripts/sdd_stage.py plan-approve 001 --all --json
 python .agents/scripts/sdd_stage.py verify-prep 001
-python .agents/scripts/sdd_stage.py verify-finalize 001 --verdict Passed
+python .agents/scripts/sdd_stage.py verify-finalize 001 --result Passed --execution Complete
 python .agents/scripts/sdd_stage.py deliver-prep 001
+python .agents/scripts/sdd_stage.py deliver-exec 001 --files src/app.py --push --json
 
 # Bounded atomic trace queries (never read raw .sdd/.trace/ JSONL directly)
 python .agents/scripts/sdd_trace.py summary 001

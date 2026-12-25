@@ -5,7 +5,8 @@
 |---|---|---|
 | SDD workflow | Markdown skills and templates | Define stages, multi-Baseline feature-branch workflow, Human/Agent layered Plans, continuous runs, Goal handling, memory, and delegation |
 | Repository automation | Python 3, standard library unittest | Shared checks, code/Plan fingerprints, feature-branch Baseline/rollback CLI, offline HTML Plan visualizer, deterministic stage plumbing, atomic trace ledger, Delivery gates, and regression tests |
-| Harness adapters | Antigravity (AGY) JSON hooks, Codex TOML/JSON, Pi TypeScript extension | Register native lifecycle checks and explicit-only skill invocation across all three hosts |
+| Harness adapters | Antigravity (AGY) JSON hooks & repo-scoped MCP App side-pane plugin, Codex TOML/JSON, Pi TypeScript extension | Register native lifecycle checks, explicit-only skill invocation, and zero-token AGY side-pane control plane across hosts |
+| Upstream UI build | Node.js, TypeScript, esbuild, `@modelcontextprotocol/ext-apps` (dev-only under `tools/agy-sidepane/`) | Compile the offline single-file Style A v4 AGY side-pane bundle (`.agents/plugins/gantry-sdd/ui/panel.html`); never synced downstream |
 | Documentation | Bilingual Markdown (`README.md`, `README.zh-CN.md`, `docs/`) | Public onboarding entrypoints, design philosophy, stage reference, harness integration, and sync configuration guides |
 
 ## Directory Tree
@@ -17,12 +18,17 @@
 ├── README.zh-CN.md
 ├── docs/
 │   ├── assets/ (hero-{dark,light}.svg, arch-{dark,light}.svg, workflow-{dark,light}.svg)
+│   ├── design/ (sdd-agy-sidepane-v4.fig)
 │   ├── philosophy.md
 │   ├── workflow.md
 │   ├── harnesses.md
 │   └── sync-and-upgrade.md
+├── tools/
+│   └── agy-sidepane/ (upstream-only TypeScript/esbuild builder for panel.html)
 ├── .agents/
 │   ├── hooks.json
+│   ├── plugins/
+│   │   └── gantry-sdd/ (plugin.json, mcp_config.json, server.py, ui/panel.html)
 │   ├── scripts/ (check_repository.py, sdd_stage.py, sdd_sync.py, sdd_trace.py)
 │   └── skills/
 │       ├── sdd-plan/ (SKILL.md, assets/ Full & Lite templates + frozen HTML template & schema, scripts/render_plan_view.py)
@@ -55,6 +61,9 @@
 | `README.md` | Concise English landing page, value proposition, quick start, and documentation index. |
 | `README.zh-CN.md` | Simplified Chinese landing page, value proposition, quick start, and documentation index. |
 | `docs/assets/` | Dual-theme (Light/Dark) custom vector SVGs for Hero banner, System Architecture, and End-to-End Workflow diagrams. |
+| `docs/design/` | Sanitized OpenPencil Style A v4 design baseline (`sdd-agy-sidepane-v4.fig`) for the AGY side-pane UI. |
+| `tools/agy-sidepane/` | Upstream-only TypeScript + `@modelcontextprotocol/ext-apps` + `esbuild` toolchain compiling `.agents/plugins/gantry-sdd/ui/panel.html` (excluded from downstream `sdd-sync`). |
+| `.agents/plugins/gantry-sdd/` | Repo-scoped AGY MCP App side-pane plugin (pure Python 3 stdlib `server.py` with `visibility: ["app"]` tools + pre-built offline `ui/panel.html`). |
 | `docs/philosophy.md` | Architecture and design philosophy explaining why Gantry-SDD exists and how it splits human control from deterministic engineering. |
 | `docs/workflow.md` | Detailed lifecycle guide for all SDD stages, Baselines, `$sdd-direct`, `$sdd-run`, `$sdd-agents`, and `$sdd-root`. |
 | `docs/harnesses.md` | Harness integration guide for Antigravity (AGY), Codex, Pi, GitHub Copilot, and generic AGENTS-compatible tools. |
@@ -73,7 +82,7 @@
 | `.codex/config.toml` | Project-level Codex settings. |
 | `.codex/hooks.json` | Codex `SessionStart` and `Stop` hook registrations (`check_repository.py` and `sdd_trace.py`). |
 | `.agents/scripts/check_repository.py` | Shared repository checker and Stop JSON adapters for Antigravity (`--agy-stop`) and Codex (`--codex-stop`). |
-| `.agents/scripts/sdd_stage.py` | Unified deterministic SDD stage automation CLI (`plan-init`, `plan-render`, `verify-prep`, `verify-finalize`, `deliver-prep`) managing snapshots, `verify.md` machine blocks, and 0-token `delivery.md` receipts. |
+| `.agents/scripts/sdd_stage.py` | Unified deterministic SDD stage automation CLI (`status`, `plan-init`, `plan-approve`, `plan-open`, `plan-render`, `verify-prep`, `verify-finalize`, `deliver-prep`, `deliver-exec`) managing state JSON, snapshots, `verify.md` machine blocks, and 0-token delivery. |
 | `.agents/scripts/sdd_sync.py` | One-command downstream Gantry-SDD sync CLI with GitHub default, configurable env/file overrides, conflict guards, and stale file pruning. |
 | `.agents/scripts/sdd_trace.py` | V1 repo-local atomic trace harvester (`SessionStart`/`Stop`), working-tree watermark `external_edit` detector, `evidence-ledger.jsonl` compiler, and bounded query CLI (`summary`, `blame`, `timeline`, `query`, `show`). |
 | `.codex/hooks/` | Repository checks and explicitly invoked target Iteration Delivery gate (with feature-branch verification). |

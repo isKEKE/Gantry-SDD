@@ -160,7 +160,7 @@ $sdd-delivery 001                                      # 自动生成 delivery.m
 
 | 工具 / Harness | 支持程度 | 接入方式 |
 | :--- | :---: | :--- |
-| **Antigravity (AGY)** | 原生 Hook + Skills | `.agents/hooks.json`（`SessionStart`/`Stop` 校验与原子 Trace）+ `.agents/skills/` |
+| **Antigravity (AGY)** | 原生 Hook + Skills + 侧栏插件 | `.agents/hooks.json`（`SessionStart`/`Stop` 校验与 Trace）+ `.agents/skills/` + 仓库级 MCP App 侧栏控制面（`.agents/plugins/gantry-sdd/`，下游零依赖） |
 | **Codex CLI** | 原生 Hook + Skills | `.codex/hooks.json` + `.codex/config.toml` + `agents/openai.yaml`（禁止隐式触发） |
 | **Pi Coding Agent** | 原生扩展 + Skills | `.pi/extensions/sdd-checks.ts`（`agent_settled` 检查与 Trace）+ `/skill:sdd-*` |
 | **GitHub Copilot** | 仓库级指令 | `.github/copilot-instructions.md` + 通用 Python CLI |
@@ -172,12 +172,16 @@ $sdd-delivery 001                                      # 自动生成 delivery.m
 <br />
 
 ```bash
-# 零 Token 确定性阶段流水线
-python .agents/scripts/sdd_stage.py plan-init 001-feature --mode full
+# 零 Token 确定性阶段流水线与机械操作
+python .agents/scripts/sdd_stage.py status --json
+python .agents/scripts/sdd_stage.py plan-init 001-feature --json
 python .agents/scripts/sdd_stage.py plan-render 001
+python .agents/scripts/sdd_stage.py plan-open 001
+python .agents/scripts/sdd_stage.py plan-approve 001 --all --json
 python .agents/scripts/sdd_stage.py verify-prep 001
-python .agents/scripts/sdd_stage.py verify-finalize 001 --verdict Passed
+python .agents/scripts/sdd_stage.py verify-finalize 001 --result Passed --execution Complete
 python .agents/scripts/sdd_stage.py deliver-prep 001
+python .agents/scripts/sdd_stage.py deliver-exec 001 --files src/app.py --push --json
 
 # 有界原子 Trace 查询（禁止直接将原始 .sdd/.trace/ JSONL 灌入上下文）
 python .agents/scripts/sdd_trace.py summary 001

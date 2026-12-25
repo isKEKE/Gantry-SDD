@@ -1,7 +1,7 @@
 # Shared Context
 
 ## Current Focus
-None
+Deliver verified Iteration `001-agy-sidepane-plugin` (deterministic stage JSON/mechanical CLI + repo-scoped AGY MCP App side-pane plugin + `sdd-sync` & sanitized design baseline).
 
 ## Active Iteration
 None
@@ -10,8 +10,13 @@ None
 None
 
 ## Recent Activity
+2026-12-26 — delivery: Delivered `001-agy-sidepane-plugin` on branch `feat/sdd-001-agy-sidepane-plugin` (deliver agy-sidepane-plugin); .sdd/001-agy-sidepane-plugin/delivery.md.
 
-2026-12-20 — direct: Upgraded `README.md`, `README.zh-CN.md`, and `docs/workflow.md` to DreamWiki-inspired editorial layout with 6 custom Light/Dark vector SVGs (`docs/assets/hero-*.svg`, `arch-*.svg`, `workflow-*.svg`) under explicit `$sdd-root`; `README.md`, `README.zh-CN.md`, `docs/workflow.md`, `docs/assets/*.svg`, `.memory/project-map.md`.
+2026-12-26 — verify: Approved and completed `$sdd-run 001 all` (`P01`–`P03`) plus live-review polish (compact collapsible file tree, right-edge clipping fix, clickable 4-stage read-only review with Verify G1 checklist, and atomic `deliver-exec` ledger restaging/rollback fix) with formal verification `Passed` (`Complete`); `.sdd/001-agy-sidepane-plugin/verify.md`.
+
+2026-12-25 — plan: Created Full Iteration Plan `001-agy-sidepane-plugin` (Waves `P01`–`P03`) on feature branch `feat/sdd-001-agy-sidepane-plugin` with all 5 key decisions confirmed (`CD-01`–`CD-05`) and rendered `plan-view.html`; `.sdd/001-agy-sidepane-plugin/plan-index.md`, `.sdd/001-agy-sidepane-plugin/plans/01..03-*.md`.
+
+2026-12-20 — direct: Upgraded `README.md`, `README.zh-CN.md`, and `docs/workflow.md` to editorial layout with 6 custom Light/Dark vector SVGs (`docs/assets/hero-*.svg`, `arch-*.svg`, `workflow-*.svg`) under explicit `$sdd-root`; `README.md`, `README.zh-CN.md`, `docs/workflow.md`, `docs/assets/*.svg`, `.memory/project-map.md`.
 
 2026-12-20 — direct: Replaced misaligned ASCII architecture boxes in `README.md` and `README.zh-CN.md` with GitHub-native Mermaid `flowchart LR` diagrams; .sdd/direct/2026-12-20-readme-mermaid-diagram.md
 
@@ -20,12 +25,6 @@ None
 2026-12-20 — direct: Added unified deterministic stage CLI (`.agents/scripts/sdd_stage.py` for `plan-init`, `plan-render`, `verify-prep`, `verify-finalize`, `deliver-prep`), slimmed `verify.md` (machine-managed header/facts + mandatory anti-omission G1 checklist), replaced hand-authored `delivery.md` with 0-token auto-generated receipts, stripped redundant Implementation backfills and mid-run `.memory/` rewrites, and added repo-scoped Stage Completion Human Output Contract (preserving full depth during exploration/clarification); `.agents/scripts/sdd_stage.py`, `.agents/scripts/sdd_sync.py`, `.codex/hooks/check_iteration_delivery.py`, `.agents/skills/**`, `AGENTS.md`, `README.md`, `.github/copilot-instructions.md`, `tests/test_sdd_checks.py`.
 
 2026-12-17 — direct: Added one-command downstream SDD sync CLI (`.agents/scripts/sdd_sync.py`) with `--install-global` shims for Windows/WSL `~/.local/bin/sdd-sync`, custom `AGENTS.md` conflict protection, idempotent `.gitignore` merge, stale `sdd-*` file pruning, `.agents/.sdd-version.json` manifest, and upstream script auto-delegation; `.agents/scripts/sdd_sync.py`, `README.md`, `tests/test_sdd_checks.py`.
-
-2026-12-16 — direct: Hardened V1 Atomic Trace (`v2.2.1`–`v2.2.2`) in `sdd_trace.py` based on live multi-agent audits: added mid-turn live transcript sweep before `compile`/queries (trimming in-flight trailing turns with strict `ANTIGRAVITY_PROJECT_ID` + `workspacePaths` cross-repo isolation), fixed background-task `pending_cmds` off-by-one shift with `SYSTEM_MESSAGE` exit-code upgrades, added positional `<iteration>` and `--kind`/`--type` aliases on `query`/`timeline`, filtered self-trace plumbing commands, compacted multi-line inline scripts, and collapsed repeated `(session, path)` `file_mut` entries with edit counts; `.agents/scripts/sdd_trace.py`, `tests/test_sdd_checks.py`.
-
-2026-12-16 — direct: Added V1 Repo-Local Atomic Trace Layer (`sdd_trace.py`) with `SessionStart`/`Stop` hooks across AGY, Codex, and Pi, working-tree watermark `external_edit` detection, credential-only redaction preserving real paths, deterministic `evidence-ledger.jsonl` compilation, bounded query CLI (`summary`/`blame`/`timeline`/`query`/`show`), lean `ev:<NNN>#...` backfill templates/skills, and offline HTML Trace card in `plan-view.html`; `.agents/scripts/sdd_trace.py`, `.agents/hooks.json`, `.codex/hooks.json`, `.pi/extensions/sdd-checks.ts`, `.codex/hooks/check_iteration_names.py`, `.gitignore`, `.agents/skills/**`, `AGENTS.md`, `README.md`, `.github/copilot-instructions.md`, `tests/test_sdd_checks.py`.
-
-2026-12-11 — direct: Added explicit `$sdd-direct` fast-path skill with read-only default conversation and interactive confirmation gate, reserved `.sdd/direct/YYYY-MM-DD-<short-slug>.md` validation in `check_iteration_names.py`, isolated clean starter memory templates under `.agents/skills/sdd-memory/assets/*.template` with auto-bootstrap when absent, and added Antigravity (AGY) `.agents/hooks.json` + `check_repository.py --agy-stop` adapter; `.agents/skills/sdd-direct/`, `.agents/skills/sdd-memory/`, `.agents/hooks.json`, `.agents/scripts/check_repository.py`, `AGENTS.md`, `README.md`, `.github/copilot-instructions.md`, `.codex/hooks/check_iteration_names.py`, `tests/`.
 
 ## Next Action
 None

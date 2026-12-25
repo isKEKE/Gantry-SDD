@@ -386,6 +386,25 @@ def _collect_stale_files(
             if rel not in new_files:
                 stale.add(rel)
 
+    # 3. Stale files inside upstream-owned .agents/plugins/<name>/ directories
+    upstream_plugins = {
+        Path(rel).parts[2]
+        for rel in new_files
+        if rel.startswith(".agents/plugins/") and len(Path(rel).parts) >= 4
+    }
+    for plugin_name in sorted(upstream_plugins):
+        plugin_dir = target_root / ".agents" / "plugins" / plugin_name
+        if not plugin_dir.is_dir():
+            continue
+        for file_path in plugin_dir.rglob("*"):
+            if not file_path.is_file():
+                continue
+            rel = file_path.relative_to(target_root).as_posix()
+            if "__pycache__" in Path(rel).parts or rel.endswith((".pyc", ".pyo")):
+                continue
+            if rel not in new_files:
+                stale.add(rel)
+
     return sorted(stale)
 
 

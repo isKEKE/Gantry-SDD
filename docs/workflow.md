@@ -56,20 +56,27 @@ Each Iteration gets a repository-wide monotonic ID under `.sdd/`:
 
 ## 3. Deterministic Stage CLI (`sdd_stage.py`)
 
-Machine-verifiable facts are managed by `.agents/scripts/sdd_stage.py` with zero LLM tokens:
+Machine-verifiable facts, state queries, and mechanical actions are managed by `.agents/scripts/sdd_stage.py` with zero LLM tokens (and invoked directly by the AGY side-pane plugin):
 
 ```bash
-python .agents/scripts/sdd_stage.py plan-init <short-title>
+python .agents/scripts/sdd_stage.py status --json
+python .agents/scripts/sdd_stage.py plan-init <short-title> --json
 python .agents/scripts/sdd_stage.py plan-render <NNN> --theme auto --open
+python .agents/scripts/sdd_stage.py plan-open <NNN> --json
+python .agents/scripts/sdd_stage.py plan-approve <NNN> --waves P01,P02 --json
 python .agents/scripts/sdd_stage.py verify-prep <NNN>
 python .agents/scripts/sdd_stage.py verify-finalize <NNN> --result Passed --execution Complete
 python .agents/scripts/sdd_stage.py deliver-prep <NNN> --type feat --summary "concise summary" --check-staged
+python .agents/scripts/sdd_stage.py deliver-exec <NNN> --files <f1> <f2> --type feat --summary "concise summary" --push --json
 ```
 
 Key guarantees:
+- `status --json` deterministically computes the 5 workflow states (`idle`, `plan_review`, `running`, `verified`, `drift_or_failed`), 4-stage progress, wave/task completion, blocking Open Decisions, snapshot freshness, default-selected vs. excluded working-tree files, baselines, and history.
+- `plan-approve` refuses approval while any blocking Open Decision exists, leaves locked `Baselined (bN)` waves untouched, updates selected unlocked waves + `plan-index.md` to `Approved`, and re-renders `plan-view.html`.
 - `verify-prep` compiles the atomic trace ledger, captures HEAD + working-tree code SHA256 + Plan SHA256 via `code_snapshot.py`, and writes the machine header/facts block in `verify.md` while preserving existing semantic sections on re-runs.
 - `verify-finalize` refuses `Passed` if execution is `Incomplete` or if any tracked/untracked code or Plan file drifted since `verify-prep`.
 - `deliver-prep` re-verifies branch safety, snapshot freshness, and staged content (`--check-staged`), then auto-generates `delivery.md` (agents never hand-author `delivery.md`).
+- `deliver-exec` executes zero-token selective delivery: rejects protected branches, stale snapshots, and unexpected pre-staged files; stages only the explicitly selected files + auto-generated `delivery.md` + updated `.memory/context.md`; passes `check_iteration_delivery.py --check-staged`; commits; and optionally runs a non-force `git push -u origin <branch>` (`--push` vs. `--commit-only`).
 
 ---
 

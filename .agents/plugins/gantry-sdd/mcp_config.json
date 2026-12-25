@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "sdd": {
+      "command": "python",
+      "args": [
+        "-u",
+        "${PLUGIN_ROOT}/server.py",
+        "--repo",
+        "${PLUGIN_ROOT}/../../.."
+      ]
+    }
+  }
+}

@@ -9,11 +9,17 @@ Gantry-SDD keeps its workflow rules and Python tooling harness-neutral while pro
 None of the bundled lifecycle hooks start an SDD stage, approve a Plan, or trigger Delivery—they only validate repository hygiene and harvest objective execution traces.
 
 ### Antigravity (AGY)
-- **Registration**: `.agents/hooks.json`
-- **Behavior**:
+- **Registration**: `.agents/hooks.json` and `.agents/plugins/gantry-sdd/`
+- **Lifecycle Hooks**:
   - `SessionStart`: runs `.agents/scripts/sdd_trace.py --agy-session-start`, emitting a compact live state card (branch, active iteration, code SHA, dirty count, recent checks).
   - `Stop`: runs `.agents/scripts/check_repository.py --agy-stop` (emits strict protojson `{"decision": "continue", "reason": "..."}` at most once per turn on blocking `.sdd/` naming errors, and `{}` otherwise) and `.agents/scripts/sdd_trace.py --agy-stop` for zero-tool-latency trace harvesting.
 - **Explicit invocation**: every skill defines `disable-model-invocation: true` in `SKILL.md`.
+- **Repo-Scoped Side-Pane Plugin (`.agents/plugins/gantry-sdd/`)**:
+  - Discovered automatically at workspace scope (`CUSTOMIZATION_SCOPE_WORKSPACE`) only in repositories synced with Gantry-SDD—never pollutes non-SDD workspaces.
+  - **Zero downstream dependencies**: `server.py` runs on pure Python 3 stdlib over MCP stdio JSON-RPC 2.0 and serves the pre-built offline single-file UI (`ui/panel.html`, bundled upstream with `@modelcontextprotocol/ext-apps` + `esbuild`, zero external CDN requests).
+  - **Zero model tool bloat**: exposes only 1 `aux_pane` entrypoint (`open_sdd_panel`, `hideFloatingComposer: true`); all 8 local actions (`sdd_status`, `sdd_plan_init`, `sdd_plan_approve`, `sdd_deliver_exec`, `sdd_baseline_create`, `sdd_baseline_rollback`, `sdd_plan_open`, `sdd_plan_render`) declare `visibility: ["app"]` so the model never sees them.
+  - **Opening the panel**: open the AGY side pane `+` menu and select **Gantry SDD** (or invoke `open_sdd_panel`). Clicking **Plan View** opens `.sdd/<NNN>/plan-view.html` in the system default browser; clicking **Approve & Run** runs local `plan-approve` first and then dispatches `$sdd-run` into a new or current chat session.
+  - **Platform & multi-window notes**: `mcp_config.json` invokes `python -u ${PLUGIN_ROOT}/server.py --repo ${PLUGIN_ROOT}/../../..` (on POSIX hosts without a `python` shim, alias `python` to `python3` or adjust the command locally). Because AGY namespaces workspace plugin servers as `gantry-sdd_sdd` (`<plugin>_<server>`), when opening two distinct SDD repositories in parallel AGY windows verify each pane displays the expected repository name in the top header and refresh MCP servers if needed.
 
 ### Codex CLI
 - **Registration**: `.codex/hooks.json` and `.codex/config.toml`
@@ -33,6 +39,12 @@ None of the bundled lifecycle hooks start an SDD stage, approve a Plan, or trigg
 ### GitHub Copilot & Generic Harnesses (Claude Code / Cursor / Windsurf)
 - `.github/copilot-instructions.md` mirrors the core repository contract for Copilot.
 - Any agent harness that reads `AGENTS.md` and `.agents/skills/` can follow Gantry-SDD immediately and run `.agents/scripts/sdd_stage.py`, `baseline.py`, `code_snapshot.py`, and `render_plan_view.py` directly.
+
+### Cross-Harness UI Extension Contract (`status --json`)
+Because all state derivation, wave/task progress, snapshot freshness, file classification, and mechanical actions live inside `.agents/scripts/sdd_stage.py`, future thin UI adapters for other harnesses reuse the exact same JSON contract without duplicating workflow logic:
+- **Pi Coding Agent**: status footer or `/sdd` command reading `sdd_stage.py status --json`.
+- **Codex CLI**: `/statusline` widget or wrapper reading `sdd_stage.py status --json`.
+- **Claude Code / Generic CLI**: lightweight terminal HUD or hook calling `sdd_stage.py status --json`, `plan-approve`, `plan-open`, and `deliver-exec`.
 
 ---
 
