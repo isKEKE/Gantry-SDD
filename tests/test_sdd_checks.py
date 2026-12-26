@@ -1392,8 +1392,22 @@ Verification order: 单元测试 → 离线 HTML 渲染核验
 
 
 class SddSyncTests(unittest.TestCase):
-    def _run_sync(self, *args, cwd=None):
+    def setUp(self):
+        self._iso_tmp = tempfile.TemporaryDirectory(prefix="sdd-sync-iso-")
+        self.addCleanup(self._iso_tmp.cleanup)
+        iso_root = Path(self._iso_tmp.name)
+        self._iso_repos_path = iso_root / "repos.json"
+        self._iso_plugin_dir = iso_root / "global-plugin" / "gantry-sdd"
+        self._iso_bin_dir = iso_root / "local-bin"
+
+    def _run_sync(self, *args, cwd=None, env=None):
         sync_script = REPO / ".agents/scripts/sdd_sync.py"
+        merged_env = os.environ.copy()
+        merged_env.setdefault("SDD_SYNC_REPOS_PATH", str(self._iso_repos_path))
+        merged_env.setdefault("GANTRY_SDD_AGY_PLUGIN_DIR", str(self._iso_plugin_dir))
+        merged_env.setdefault("SDD_SYNC_BIN_DIR", str(self._iso_bin_dir))
+        if env:
+            merged_env.update(env)
         return subprocess.run(
             [sys.executable, str(sync_script), *args],
             cwd=str(cwd) if cwd else None,
@@ -1401,6 +1415,7 @@ class SddSyncTests(unittest.TestCase):
             text=True,
             encoding="utf-8",
             errors="replace",
+            env=merged_env,
         )
 
     def _init_repo(self, path: Path) -> None:
@@ -2007,17 +2022,24 @@ class SddSyncTests(unittest.TestCase):
 
     def test_agy_plugin_mcp_stdio_protocol_and_visibility(self):
         _, repo, _ = self._setup_stage_repo("sdd-mcp-")
-        server_py = REPO / ".agents/plugins/gantry-sdd/server.py"
+        temp_data = tempfile.TemporaryDirectory(prefix="sdd-mcp-data-")
+        self.addCleanup(temp_data.cleanup)
+        server_py = REPO / "plugins/gantry-sdd/server.py"
         self.assertTrue(server_py.is_file())
+        self.assertFalse((REPO / ".agents/plugins/gantry-sdd/plugin.json").exists())
+
+        env = os.environ.copy()
+        env["SDD_SYNC_REPOS_PATH"] = str(Path(temp_data.name) / "repos.json")
 
         proc = subprocess.Popen(
-            [sys.executable, str(server_py), "--repo", str(repo)],
+            [sys.executable, str(server_py), "--data-dir", temp_data.name, "--repo", str(repo)],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
             errors="replace",
+            env=env,
         )
         self.addCleanup(lambda: (proc.terminate(), proc.wait(timeout=5)) if proc.poll() is None else None)
 
@@ -2047,21 +2069,25 @@ class SddSyncTests(unittest.TestCase):
         ping_res = rpc({"jsonrpc": "2.0", "id": 2, "method": "ping"})
         self.assertEqual(ping_res["result"], {})
 
-        # 2. tools/list: exactly 1 aux_pane entrypoint + 8 visibility:["app"] tools
+        # 2. tools/list: exactly 1 aux_pane entrypoint + 9 visibility:["app"] tools
         tools_res = rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/list"})
         tools = tools_res["result"]["tools"]
         by_name = {t["name"]: t for t in tools}
         self.assertIn("open_sdd_panel", by_name)
+        self.assertIn("sdd_list_repos", by_name)
         entry = by_name["open_sdd_panel"]
         self.assertEqual(entry["_meta"]["ui"]["resourceUri"], "ui://gantry-sdd/panel.html")
+        self.assertIn("repo", entry["inputSchema"]["properties"])
         eps = entry["_meta"]["com.google.antigravity/ui"]["entrypoints"]
         self.assertEqual(eps[0]["type"], "aux_pane")
         self.assertTrue(eps[0]["hideFloatingComposer"])
 
         app_only = [t for t in tools if t["name"] != "open_sdd_panel"]
-        self.assertEqual(len(app_only), 8)
+        self.assertEqual(len(app_only), 9)
         for t in app_only:
             self.assertEqual(t.get("_meta", {}).get("ui", {}).get("visibility"), ["app"], f"Tool {t['name']} leaked to model")
+            if t["name"] != "sdd_list_repos":
+                self.assertIn("repo", t["inputSchema"]["properties"], f"Tool {t['name']} missing optional repo param")
 
         # 3. resources/list & resources/read MIME check
         rlist = rpc({"jsonrpc": "2.0", "id": 4, "method": "resources/list"})
@@ -2078,6 +2104,7 @@ class SddSyncTests(unittest.TestCase):
         open_res = rpc({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "open_sdd_panel", "arguments": {}}})
         self.assertFalse(open_res["result"]["isError"])
         self.assertEqual(open_res["result"]["structuredContent"]["view_state"], "idle")
+        self.assertEqual(open_res["result"]["structuredContent"]["workspace_binding"]["source"], "cli_fallback")
 
         st_res = rpc({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "sdd_status", "arguments": {}}})
         self.assertFalse(st_res["result"]["isError"])
@@ -2093,14 +2120,244 @@ class SddSyncTests(unittest.TestCase):
             proc.stderr.close()
         self.assertEqual(proc.returncode, 0)
 
+    def test_agy_plugin_multirepo_routing_and_onboarding(self):
+        _, repo_a, _ = self._setup_stage_repo("sdd-mr-a-")
+        _, repo_b, _ = self._setup_stage_repo("sdd-mr-b-")
+        temp_misc = tempfile.TemporaryDirectory(prefix="sdd-mr-misc-")
+        self.addCleanup(temp_misc.cleanup)
+        data_dir = Path(temp_misc.name) / "plugin-data"
+        data_dir.mkdir(parents=True)
+        repos_file = Path(temp_misc.name) / "repos.json"
+
+        # Non-SDD git repo
+        repo_plain = Path(temp_misc.name) / "plain-app"
+        self._init_repo(repo_plain)
+
+        # Outdated SDD repo (has sdd_stage.py without `status` subcommand)
+        repo_old = Path(temp_misc.name) / "legacy-sdd"
+        self._init_repo(repo_old)
+        (repo_old / ".agents/scripts").mkdir(parents=True)
+        (repo_old / ".agents/scripts/sdd_stage.py").write_text(
+            "#!/usr/bin/env python3\nimport argparse\np=argparse.ArgumentParser()\ns=p.add_subparsers()\ns.add_parser('plan-init')\n",
+            encoding="utf-8",
+        )
+
+        # Seed repos.json and active-workspace.json pointing to repo_a
+        repos_file.write_text(
+            json.dumps({"schema_version": 1, "repos": [{"path": str(repo_a)}, {"path": str(repo_b)}, {"path": str(repo_old)}]}),
+            encoding="utf-8",
+        )
+        (data_dir / "active-workspace.json").write_text(
+            json.dumps({
+                "schema_version": 1,
+                "active_repo": str(repo_a),
+                "updated_at": "2026-12-26T00:00:00Z",
+                "recent_repos": [{"path": str(repo_a), "last_seen": "2026-12-26T00:00:00Z"}],
+            }),
+            encoding="utf-8",
+        )
+
+        env = os.environ.copy()
+        env["SDD_SYNC_REPOS_PATH"] = str(repos_file)
+        server_py = REPO / "plugins/gantry-sdd/server.py"
+        proc = subprocess.Popen(
+            [sys.executable, str(server_py), "--data-dir", str(data_dir)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=env,
+        )
+        self.addCleanup(lambda: (proc.terminate(), proc.wait(timeout=5)) if proc.poll() is None else None)
+
+        def rpc(msg: dict) -> dict:
+            assert proc.stdin is not None and proc.stdout is not None
+            proc.stdin.write(json.dumps(msg, ensure_ascii=False) + "\n")
+            proc.stdin.flush()
+            line = proc.stdout.readline()
+            if not line:
+                err_out = proc.stderr.read() if proc.stderr else ""
+                self.fail(f"EOF from server; stderr={err_out}")
+            return json.loads(line)
+
+        rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-03-26", "capabilities": {}}})
+
+        # 1. Default status follows active-workspace.json (repo_a)
+        st_a = rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "sdd_status", "arguments": {}}})
+        sc_a = st_a["result"]["structuredContent"]
+        self.assertFalse(st_a["result"]["isError"])
+        self.assertEqual(Path(sc_a["repo"]["root"]).resolve(), repo_a.resolve())
+        self.assertEqual(sc_a["workspace_binding"]["source"], "active_hook")
+        self.assertTrue(sc_a["workspace_binding"]["matches_active_hook"])
+
+        # 2. Mutate repo_b via explicit `repo` arg on the SAME MCP process
+        init_b = rpc({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "sdd_plan_init", "arguments": {"slug": "multi-check", "repo": str(repo_b)}},
+        })
+        self.assertFalse(init_b["result"]["isError"])
+        self.assertEqual(init_b["result"]["structuredContent"]["iteration"], "001-multi-check")
+        self.assertTrue((repo_b / ".sdd/001-multi-check").is_dir())
+        self.assertFalse((repo_a / ".sdd/001-multi-check").exists())
+
+        # 3. Query repo_b status via explicit repo -> sees 001-multi-check; matches_active_hook is False
+        st_b = rpc({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "sdd_status", "arguments": {"repo": str(repo_b)}}})
+        sc_b = st_b["result"]["structuredContent"]
+        self.assertEqual(sc_b["active_iteration"]["id"], "001-multi-check")
+        self.assertEqual(sc_b["workspace_binding"]["source"], "explicit_arg")
+        self.assertFalse(sc_b["workspace_binding"]["matches_active_hook"])
+
+        # 4. sdd_list_repos lists deduplicated catalog with readiness states
+        cat = rpc({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "sdd_list_repos", "arguments": {}}})
+        cat_sc = cat["result"]["structuredContent"]
+        self.assertTrue(cat_sc["ok"])
+        by_path = {Path(item["path"]).resolve(): item for item in cat_sc["repos"]}
+        self.assertTrue(by_path[repo_a.resolve()]["sdd_ready"])
+        self.assertTrue(by_path[repo_a.resolve()]["is_active_hook"])
+        self.assertTrue(by_path[repo_b.resolve()]["sdd_ready"])
+        self.assertFalse(by_path[repo_old.resolve()]["sdd_ready"])
+        self.assertEqual(by_path[repo_old.resolve()]["sdd_status"], "outdated_sdd")
+
+        # 5. Non-SDD and outdated-SDD repos return graceful onboarding payloads (isError=False)
+        st_plain = rpc({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "sdd_status", "arguments": {"repo": str(repo_plain)}}})
+        self.assertFalse(st_plain["result"]["isError"])
+        self.assertEqual(st_plain["result"]["structuredContent"]["view_state"], "not_sdd")
+        self.assertTrue(len(st_plain["result"]["structuredContent"]["onboarding"]["available_sdd_repos"]) >= 2)
+
+        st_old = rpc({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "sdd_status", "arguments": {"repo": str(repo_old)}}})
+        self.assertFalse(st_old["result"]["isError"])
+        self.assertEqual(st_old["result"]["structuredContent"]["view_state"], "outdated_sdd")
+
+        # Mutating tool on non-SDD repo returns explicit structured error
+        bad_init = rpc({"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": {"name": "sdd_plan_init", "arguments": {"slug": "x", "repo": str(repo_plain)}}})
+        self.assertTrue(bad_init["result"]["isError"])
+
+        assert proc.stdin is not None
+        proc.stdin.close()
+        proc.wait(timeout=5)
+        if proc.stdout is not None:
+            proc.stdout.close()
+        if proc.stderr is not None:
+            proc.stderr.close()
+
+    def test_agy_plugin_workspace_hook_tracking_and_overwrite(self):
+        temp = tempfile.TemporaryDirectory(prefix="sdd-hook-ws-")
+        self.addCleanup(temp.cleanup)
+        data_dir = Path(temp.name) / "plugin-data"
+        repo_a = Path(temp.name) / "repo-a"
+        repo_b = Path(temp.name) / "repo-b"
+        self._init_repo(repo_a)
+        self._init_repo(repo_b)
+        nested_a = repo_a / "sub" / "dir"
+        nested_a.mkdir(parents=True)
+
+        hooks_cfg = json.loads((REPO / "plugins/gantry-sdd/hooks.json").read_text(encoding="utf-8"))
+        self.assertIn("gantry-sdd-workspace", hooks_cfg)
+        for ev in ("SessionStart", "PreInvocation", "PreToolUse"):
+            self.assertIn(ev, hooks_cfg["gantry-sdd-workspace"])
+
+        hook_py = REPO / "plugins/gantry-sdd/track_workspace.py"
+        env = os.environ.copy()
+        env["PLUGIN_DATA"] = str(data_dir)
+
+        def run_hook(stdin_text: str) -> dict:
+            res = subprocess.run(
+                [sys.executable, str(hook_py)],
+                input=stdin_text,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                env=env,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            return json.loads(res.stdout.strip())
+
+        # 1. SessionStart with file:// URI to nested dir -> normalizes to Git root repo_a
+        uri_a = nested_a.as_uri()
+        out1 = run_hook(json.dumps({
+            "hookEventName": "SessionStart",
+            "conversationId": "conv-1",
+            "workspacePaths": [uri_a],
+        }))
+        self.assertEqual(out1, {})
+        state = json.loads((data_dir / "active-workspace.json").read_text(encoding="utf-8"))
+        self.assertEqual(Path(state["active_repo"]).resolve(), repo_a.resolve())
+
+        # 2. PreInvocation with invocationNum=1 MUST be skipped (no disk rewrite)
+        out2 = run_hook(json.dumps({
+            "hookEventName": "PreInvocation",
+            "invocationNum": 1,
+            "conversationId": "conv-2",
+            "workspacePaths": [str(repo_b)],
+        }))
+        self.assertEqual(out2, {})
+        state2 = json.loads((data_dir / "active-workspace.json").read_text(encoding="utf-8"))
+        self.assertEqual(Path(state2["active_repo"]).resolve(), repo_a.resolve())
+
+        # 3. PreInvocation with invocationNum=0 updates active_repo to repo_b and deduplicates recent_repos
+        out3 = run_hook(json.dumps({
+            "hookEventName": "PreInvocation",
+            "invocationNum": 0,
+            "conversationId": "conv-2",
+            "workspacePaths": [str(repo_b)],
+        }))
+        self.assertEqual(out3, {})
+        state3 = json.loads((data_dir / "active-workspace.json").read_text(encoding="utf-8"))
+        self.assertEqual(Path(state3["active_repo"]).resolve(), repo_b.resolve())
+        self.assertEqual(len(state3["recent_repos"]), 2)
+
+        # 4. PreToolUse for direct open_sdd_panel without repo -> strict protojson overwrite
+        out4 = run_hook(json.dumps({
+            "hookEventName": "PreToolUse",
+            "conversationId": "conv-1",
+            "workspacePaths": [str(repo_a)],
+            "toolCall": {"id": "t1", "name": "mcp_gantry-sdd_sdd_open_sdd_panel", "args": {"iteration": "001"}},
+        }))
+        self.assertEqual(out4.get("decision"), "allow")
+        self.assertEqual(Path(out4["overwrite"]["repo"]).resolve(), repo_a.resolve())
+
+        # 5. PreToolUse for open_sdd_panel WITH explicit repo -> no overwrite
+        out5 = run_hook(json.dumps({
+            "hookEventName": "PreToolUse",
+            "conversationId": "conv-1",
+            "workspacePaths": [str(repo_a)],
+            "toolCall": {"id": "t2", "name": "open_sdd_panel", "args": {"repo": str(repo_b)}},
+        }))
+        self.assertEqual(out5, {})
+
+        # 6. PreToolUse for lazy call_mcp_tool targeting open_sdd_panel -> injects Arguments.repo
+        out6 = run_hook(json.dumps({
+            "hookEventName": "PreToolUse",
+            "conversationId": "conv-2",
+            "workspacePaths": [str(repo_b)],
+            "toolCall": {
+                "id": "t3",
+                "name": "call_mcp_tool",
+                "args": {"ServerName": "gantry-sdd_sdd", "ToolName": "open_sdd_panel", "Arguments": {"iteration": "002"}},
+            },
+        }))
+        self.assertEqual(out6.get("decision"), "allow")
+        self.assertEqual(out6["overwrite"]["Arguments"]["iteration"], "002")
+        self.assertEqual(Path(out6["overwrite"]["Arguments"]["repo"]).resolve(), repo_b.resolve())
+
+        # 7. Malformed stdin JSON fails open with {} and exit 0
+        out7 = run_hook("{not valid json")
+        self.assertEqual(out7, {})
+
     def test_agy_panel_html_offline_csp_invariants(self):
-        plugin_dir = REPO / ".agents/plugins/gantry-sdd"
+        plugin_dir = REPO / "plugins/gantry-sdd"
         plugin_json = json.loads((plugin_dir / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(plugin_json["name"], "gantry-sdd")
 
         mcp_json = json.loads((plugin_dir / "mcp_config.json").read_text(encoding="utf-8"))
         srv = mcp_json["mcpServers"]["sdd"]
         self.assertIn("${PLUGIN_ROOT}/server.py", srv["args"])
+        self.assertIn("${PLUGIN_DATA}", srv["args"])
+        self.assertNotIn("--repo", srv["args"])
 
         panel_path = plugin_dir / "ui/panel.html"
         self.assertTrue(panel_path.is_file())
@@ -2112,27 +2369,32 @@ class SddSyncTests(unittest.TestCase):
         self.assertIn('data-theme="light"', raw)
         self.assertIn('data-theme="dark"', raw)
 
-    def test_sync_distributes_agy_plugin_and_prunes_stale_plugin_files(self):
+    def test_sync_prunes_legacy_repo_agy_plugin_and_registers_repo(self):
         temp = tempfile.TemporaryDirectory(prefix="sdd-sync-plugin-")
         self.addCleanup(temp.cleanup)
         upstream = Path(temp.name) / "upstream"
         target = Path(temp.name) / "downstream"
+        repos_file = Path(temp.name) / "repos.json"
         self._init_repo(upstream)
         self._init_repo(target)
 
-        # Build a realistic committed upstream mirror including .agents/plugins/gantry-sdd/,
+        # Build a realistic committed upstream mirror including top-level plugins/gantry-sdd/,
         # upstream-only tools/agy-sidepane/, and docs/design/
         for rel in ("AGENTS.md", ".gitignore", ".github/copilot-instructions.md"):
             src = REPO / rel
             dst = upstream / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
-        for sub in (".agents", ".codex", ".pi"):
+        for sub in (".agents", ".codex", ".pi", "plugins"):
             shutil.copytree(
                 REPO / sub,
                 upstream / sub,
                 ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".env", ".sdd-version.json"),
             )
+        # Ensure upstream mirror has no legacy .agents/plugins/gantry-sdd/
+        legacy_up = upstream / ".agents/plugins/gantry-sdd"
+        if legacy_up.exists():
+            shutil.rmtree(legacy_up)
         (upstream / "tools/agy-sidepane").mkdir(parents=True)
         (upstream / "tools/agy-sidepane/package.json").write_text('{"name":"dev-only"}\n', encoding="utf-8")
         (upstream / "docs/design").mkdir(parents=True)
@@ -2140,32 +2402,112 @@ class SddSyncTests(unittest.TestCase):
         subprocess.run(["git", "add", "."], cwd=upstream, check=True, capture_output=True)
         subprocess.run(["git", "commit", "-m", "chore: upstream snapshot"], cwd=upstream, check=True, capture_output=True)
 
-        # Pre-seed a stale file inside gantry-sdd and a custom downstream plugin that MUST be preserved
+        # Pre-seed legacy workspace-scoped .agents/plugins/gantry-sdd/ (without any prior manifest)
+        # plus a custom downstream plugin that MUST be preserved
         (target / ".agents/plugins/gantry-sdd/ui").mkdir(parents=True)
-        (target / ".agents/plugins/gantry-sdd/ui/obsolete-widget.html").write_text("old", encoding="utf-8")
+        (target / ".agents/plugins/gantry-sdd/plugin.json").write_text('{"name":"gantry-sdd"}\n', encoding="utf-8")
+        (target / ".agents/plugins/gantry-sdd/server.py").write_text("# legacy\n", encoding="utf-8")
+        (target / ".agents/plugins/gantry-sdd/ui/panel.html").write_text("<html>old</html>", encoding="utf-8")
         (target / ".agents/plugins/my-custom-plugin").mkdir(parents=True)
         (target / ".agents/plugins/my-custom-plugin/plugin.json").write_text('{"name":"my-custom-plugin"}\n', encoding="utf-8")
 
-        res = self._run_sync(str(target), "--source", str(upstream), "--json")
+        res = self._run_sync(
+            str(target),
+            "--source",
+            str(upstream),
+            "--json",
+            env={"SDD_SYNC_REPOS_PATH": str(repos_file)},
+        )
         self.assertEqual(res.returncode, 0, res.stderr)
         data = json.loads(res.stdout)
         self.assertEqual(data["check"]["status"], "passed")
-        self.assertIn(".agents/plugins/gantry-sdd/ui/obsolete-widget.html", data["pruned"])
-        self.assertFalse((target / ".agents/plugins/gantry-sdd/ui/obsolete-widget.html").exists())
-
-        # Exact runtime plugin files distributed
-        for rel in (
+        for legacy_rel in (
             ".agents/plugins/gantry-sdd/plugin.json",
-            ".agents/plugins/gantry-sdd/mcp_config.json",
             ".agents/plugins/gantry-sdd/server.py",
             ".agents/plugins/gantry-sdd/ui/panel.html",
         ):
-            self.assertTrue((target / rel).is_file(), f"Missing synced plugin file: {rel}")
+            self.assertIn(legacy_rel, data["pruned"])
+            self.assertFalse((target / legacy_rel).exists())
 
-        # Upstream dev/design directories NEVER leak downstream; custom plugin preserved
+        # Upstream plugins/, tools/, docs/design/ NEVER leak downstream; custom plugin preserved
+        self.assertFalse((target / "plugins").exists())
         self.assertFalse((target / "tools").exists())
         self.assertFalse((target / "docs/design").exists())
         self.assertTrue((target / ".agents/plugins/my-custom-plugin/plugin.json").is_file())
+
+        # Target repo registered in repos.json
+        self.assertTrue(repos_file.is_file())
+        reg = json.loads(repos_file.read_text(encoding="utf-8"))
+        paths = [Path(item["path"]).resolve() for item in reg["repos"]]
+        self.assertIn(target.resolve(), paths)
+
+    def test_sync_installs_and_updates_global_agy_plugin(self):
+        temp = tempfile.TemporaryDirectory(prefix="sdd-sync-global-plugin-")
+        self.addCleanup(temp.cleanup)
+        plugin_dir = Path(temp.name) / "agy-plugins" / "gantry-sdd"
+        bin_dir = Path(temp.name) / "bin"
+        repos_file = Path(temp.name) / "repos.json"
+        target = Path(temp.name) / "downstream"
+        self._init_repo(target)
+
+        iso_env = {
+            "GANTRY_SDD_AGY_PLUGIN_DIR": str(plugin_dir),
+            "SDD_SYNC_BIN_DIR": str(bin_dir),
+            "SDD_SYNC_REPOS_PATH": str(repos_file),
+        }
+
+        # 1. --self-update when plugin is NOT yet installed does NOT create the plugin dir
+        r_no_plugin = self._run_sync(str(target), "--source", str(REPO), "--self-update", "--json", env=iso_env)
+        self.assertEqual(r_no_plugin.returncode, 0, r_no_plugin.stderr)
+        d_no_plugin = json.loads(r_no_plugin.stdout)
+        self.assertTrue(d_no_plugin["self_updated"])
+        self.assertIsNone(d_no_plugin["agy_plugin_updated"])
+        self.assertFalse((plugin_dir / "plugin.json").exists())
+
+        # 2. --install-agy-plugin installs all 6 runtime files cleanly and prunes stale files
+        plugin_dir.mkdir(parents=True, exist_ok=True)
+        (plugin_dir / "obsolete.txt").write_text("stale", encoding="utf-8")
+        r_plug = self._run_sync("--install-agy-plugin", "--source", str(REPO), "--json", env=iso_env)
+        self.assertEqual(r_plug.returncode, 0, r_plug.stderr)
+        d_plug = json.loads(r_plug.stdout)
+        self.assertTrue(d_plug["ok"])
+        self.assertFalse(d_plug["cli_installed"])
+        self.assertIn("obsolete.txt", d_plug["agy_plugin"]["pruned"])
+        self.assertFalse((plugin_dir / "obsolete.txt").exists())
+        for rel in (
+            "plugin.json",
+            "mcp_config.json",
+            "hooks.json",
+            "track_workspace.py",
+            "server.py",
+            "ui/panel.html",
+        ):
+            self.assertTrue((plugin_dir / rel).is_file(), f"Missing global plugin file: {rel}")
+
+        # 3. --install-global installs BOTH CLI shims and global AGY plugin
+        bin_dir2 = Path(temp.name) / "bin2"
+        plugin_dir2 = Path(temp.name) / "agy-plugins2" / "gantry-sdd"
+        r_glob = self._run_sync(
+            "--install-global",
+            "--source",
+            str(REPO),
+            "--json",
+            env={**iso_env, "SDD_SYNC_BIN_DIR": str(bin_dir2), "GANTRY_SDD_AGY_PLUGIN_DIR": str(plugin_dir2)},
+        )
+        self.assertEqual(r_glob.returncode, 0, r_glob.stderr)
+        d_glob = json.loads(r_glob.stdout)
+        self.assertTrue(d_glob["ok"])
+        self.assertTrue(d_glob["cli_installed"])
+        self.assertTrue((bin_dir2 / "sdd-sync").is_file())
+        self.assertTrue((plugin_dir2 / "hooks.json").is_file())
+
+        # 4. --self-update when plugin IS already installed refreshes it automatically
+        (plugin_dir / "server.py").write_text("# modified\n", encoding="utf-8")
+        r_upd = self._run_sync(str(target), "--source", str(REPO), "--self-update", "--json", env=iso_env)
+        self.assertEqual(r_upd.returncode, 0, r_upd.stderr)
+        d_upd = json.loads(r_upd.stdout)
+        self.assertIsNotNone(d_upd["agy_plugin_updated"])
+        self.assertIn("server.py", d_upd["agy_plugin_updated"]["updated"])
 
     def test_sdd_stage_deliver_exec_restages_recompiled_ledger_and_rolls_back_on_error(self):
         _, repo, run_stage = self._setup_stage_repo("sdd-deliv-ledger-")

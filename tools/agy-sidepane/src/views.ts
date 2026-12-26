@@ -129,6 +129,49 @@ export interface DirectRecord {
   title: string;
 }
 
+export interface RepoCatalogItem {
+  path: string;
+  name: string;
+  sdd_ready: boolean;
+  sdd_status: "ready" | "not_sdd" | "outdated_sdd" | string;
+  branch: string;
+  is_active_hook: boolean;
+  sources?: string[];
+  last_seen?: string;
+}
+
+export interface WorkspaceBinding {
+  repo: string;
+  source: "explicit_arg" | "host_context" | "active_hook" | "cli_fallback" | "registry_default" | "none" | string;
+  confidence: "exact" | "hook" | "fallback" | "none" | string;
+  active_hook_repo: string;
+  active_hook_updated_at: string;
+  matches_active_hook: boolean;
+  sdd_status: string;
+}
+
+export interface OnboardingInfo {
+  reason: string;
+  title: string;
+  description: string;
+  sync_command: string;
+  available_sdd_repos: Array<{
+    path: string;
+    name: string;
+    branch: string;
+    is_active_hook?: boolean;
+  }>;
+}
+
+export interface PendingChatDispatch {
+  text: string;
+  targetNew: boolean;
+  targetRepoName: string;
+  targetRepoPath: string;
+  activeHookRepoName: string;
+  reason: string;
+}
+
 export interface StatusPayload {
   schema_version: number;
   generated_at: string;
@@ -141,7 +184,7 @@ export interface StatusPayload {
     has_remote: boolean;
     upstream: string;
   };
-  view_state: "idle" | "plan_review" | "running" | "verified" | "drift_or_failed";
+  view_state: "idle" | "plan_review" | "running" | "verified" | "drift_or_failed" | "not_sdd" | "outdated_sdd";
   stages: StageStep[];
   allowed_actions: string[];
   active_iteration: ActiveIteration | null;
@@ -149,6 +192,8 @@ export interface StatusPayload {
     iterations: HistoryIteration[];
     direct_records: DirectRecord[];
   };
+  workspace_binding?: WorkspaceBinding;
+  onboarding?: OnboardingInfo;
 }
 
 export interface UiState {
@@ -170,6 +215,16 @@ export interface UiState {
   canSendMessage: boolean;
   selectedIterationId: string | null;
   inspectStage: StageStep["id"] | null;
+  selectedRepoPath: string | null;
+  repoPinnedByUser: boolean;
+  repoPickerOpen: boolean;
+  repoPickerFilter: string;
+  manualRepoInput: string;
+  repoCatalog: RepoCatalogItem[];
+  activeHookRepoPath: string;
+  boundViaChatTool: boolean;
+  dismissedHintForRepo: string | null;
+  pendingChatDispatch: PendingChatDispatch | null;
 }
 
 export function esc(input: unknown): string {
@@ -226,18 +281,70 @@ const ICONS = {
   lock: (s = 12) => svg('<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>', s),
   eye: (s = 12) => svg('<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>', s),
   arrowRight: (s = 11) => svg('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>', s),
+  repo: (s = 12) => svg('<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>', s),
+  pin: (s = 11) => svg('<line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>', s),
+  alertTriangle: (s = 13) => svg('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>', s),
 };
+
+export function normalizeComparePath(raw: string | null | undefined): string {
+  const s = String(raw || "").trim().replace(/\\/g, "/");
+  if (!s) return "";
+  const trimmed = s.length > 3 ? s.replace(/\/+$/, "") : s;
+  return /^[A-Za-z]:/.test(trimmed) ? trimmed.toLowerCase() : trimmed;
+}
+
+export function basenameOfPath(raw: string | null | undefined): string {
+  const clean = String(raw || "").trim().replace(/\\/g, "/").replace(/\/+$/, "");
+  if (!clean) return "";
+  const parts = clean.split("/");
+  return parts[parts.length - 1] || clean;
+}
 
 export function renderTopHeader(state: UiState): string {
   const data = state.data!;
-  const active = state.forceIdleCreate ? null : data.active_iteration;
+  const isOnboarding = data.view_state === "not_sdd" || data.view_state === "outdated_sdd";
+  const active = state.forceIdleCreate || isOnboarding ? null : data.active_iteration;
   const title = active ? active.id : data.repo.name;
   const branchText = data.repo.is_protected_branch
     ? `${data.repo.branch || "detached"} · protected`
     : (data.repo.branch || "detached");
-  const showPlanBtn = Boolean(active && !state.forceIdleCreate);
+  const showPlanBtn = Boolean(active && !state.forceIdleCreate && !isOnboarding);
+  const binding = data.workspace_binding;
+  const repoTag = isOnboarding
+    ? (data.view_state === "outdated_sdd" ? "Legacy" : "No SDD")
+    : state.repoPinnedByUser
+      ? "Pinned"
+      : binding?.source === "active_hook" || binding?.matches_active_hook
+        ? "Auto"
+        : "Repo";
+  const repoTagCls = isOnboarding
+    ? "pill-warn"
+    : state.repoPinnedByUser
+      ? "pill-warn"
+      : "pill-ok";
+
+  const repoBar = `
+  <div class="repo-bar">
+    <button type="button" class="repo-pill ${state.repoPickerOpen ? "is-open" : ""}" data-action="toggle-repo-picker" title="${esc(data.repo.root || "Switch repository")}">
+      <span class="${state.repoPickerOpen ? "text-accent" : "text-muted"}">${state.repoPinnedByUser ? ICONS.pin(11) : ICONS.repo(12)}</span>
+      <span class="repo-pill-name truncate">${esc(data.repo.name || "Select repository")}</span>
+      <span class="pill ${repoTagCls}" style="flex-shrink:0">${esc(repoTag)}</span>
+      <span class="text-muted" style="flex-shrink:0">${state.repoPickerOpen ? ICONS.chevronUp(11) : ICONS.chevronDown(11)}</span>
+    </button>
+    <div class="top-actions">
+      ${isOnboarding ? `
+      <button type="button" class="hdr-btn hdr-btn-icon" data-action="refresh" title="Refresh status" ${state.loading ? "disabled" : ""}>
+        ${ICONS.refresh(12, state.loading)}
+      </button>` : ""}
+    </div>
+  </div>`;
+
+  if (isOnboarding) {
+    return repoBar;
+  }
 
   return `
+  ${repoBar}
   <header class="top-header">
     <button type="button" class="top-ctx-btn" data-action="toggle-switcher" title="Switch Iteration or Direct records">
       <span class="top-title-row">
@@ -260,6 +367,194 @@ export function renderTopHeader(state: UiState): string {
       </button>
     </div>
   </header>`;
+}
+
+export function renderActiveRepoHintBanner(state: UiState): string {
+  const data = state.data;
+  if (!data || state.repoPickerOpen) return "";
+  const activeHook = state.activeHookRepoPath || data.workspace_binding?.active_hook_repo || "";
+  if (!activeHook) return "";
+  const curKey = normalizeComparePath(data.repo.root);
+  const hookKey = normalizeComparePath(activeHook);
+  if (!hookKey || curKey === hookKey) return "";
+  if (state.dismissedHintForRepo && normalizeComparePath(state.dismissedHintForRepo) === hookKey) {
+    return "";
+  }
+  const hookName = basenameOfPath(activeHook);
+  return `
+  <div class="sync-hint-banner">
+    <span class="sync-hint-left">
+      <span class="status-dot dot-accent"></span>
+      <span class="truncate">Active chat switched to <strong>${esc(hookName)}</strong></span>
+    </span>
+    <span class="sync-hint-actions">
+      <button type="button" class="review-back-btn" data-action="follow-active-repo">
+        <span>Switch</span>
+        ${ICONS.arrowRight(10)}
+      </button>
+      <button type="button" class="sync-hint-close" data-action="dismiss-repo-hint" aria-label="Dismiss">&times;</button>
+    </span>
+  </div>`;
+}
+
+export function renderDispatchGuardBanner(state: UiState): string {
+  const pending = state.pendingChatDispatch;
+  if (!pending) return "";
+  const hasOtherActive = Boolean(
+    pending.activeHookRepoName &&
+    normalizeComparePath(state.activeHookRepoPath) !== normalizeComparePath(pending.targetRepoPath)
+  );
+  return `
+  <div class="guard-banner" role="alert">
+    <div class="guard-head">
+      <span class="text-warn">${ICONS.alertTriangle(13)}</span>
+      <span class="guard-title">Confirm chat workspace before sending</span>
+    </div>
+    <p class="guard-desc">${esc(pending.reason)}</p>
+    <div class="guard-cmd mono truncate" title="${esc(pending.text)}">${esc(pending.text)}</div>
+    <div class="guard-actions">
+      <button type="button" class="btn-secondary guard-btn-confirm" data-action="confirm-chat-dispatch">
+        <span>Send to Chat</span>
+      </button>
+      ${hasOtherActive ? `
+      <button type="button" class="btn-secondary" data-action="follow-active-repo">
+        <span class="truncate">Switch to ${esc(pending.activeHookRepoName)}</span>
+      </button>` : ""}
+      <button type="button" class="mini-btn" data-action="cancel-chat-dispatch">Cancel</button>
+    </div>
+  </div>`;
+}
+
+export function renderRepoPicker(state: UiState): string {
+  const data = state.data;
+  const curKey = normalizeComparePath(data?.repo.root || state.selectedRepoPath);
+  const hookKey = normalizeComparePath(state.activeHookRepoPath || data?.workspace_binding?.active_hook_repo);
+  const q = state.repoPickerFilter.trim().toLowerCase();
+  const filtered = state.repoCatalog.filter(
+    (item) => !q || `${item.name} ${item.path} ${item.branch}`.toLowerCase().includes(q)
+  );
+
+  return `
+  <div class="search-wrap">
+    <div class="search-box">
+      <span class="text-muted">${ICONS.search(13)}</span>
+      <input
+        class="search-input"
+        type="text"
+        data-input="repo-picker-filter"
+        placeholder="Filter repositories..."
+        value="${esc(state.repoPickerFilter)}"
+      />
+    </div>
+  </div>
+
+  <div class="sdd-scroll">
+    <div class="history-block">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <span class="micro-label">REPOSITORIES (${filtered.length})</span>
+        ${state.repoPinnedByUser && hookKey ? `
+        <button type="button" class="tree-ctrl-btn" data-action="follow-active-repo">Follow active chat</button>` : ""}
+      </div>
+
+      ${filtered.length ? filtered.map((item) => {
+        const isCurrent = normalizeComparePath(item.path) === curKey;
+        const statusPill = item.sdd_ready
+          ? '<span class="pill pill-ok">SDD</span>'
+          : item.sdd_status === "outdated_sdd"
+            ? '<span class="pill pill-warn">Legacy</span>'
+            : '<span class="pill">No SDD</span>';
+        return `
+        <button type="button" class="${isCurrent ? "switcher-active-card" : "repo-row"}" data-action="select-repo" data-repo="${esc(item.path)}" title="${esc(item.path)}">
+          <span class="hist-item-col">
+            <span style="display:flex;align-items:center;gap:6px;min-width:0">
+              <span class="status-dot ${item.sdd_ready ? "dot-ok" : "dot-warn"}"></span>
+              <span class="truncate" style="font-size:12px;font-weight:600">${esc(item.name)}</span>
+              ${statusPill}
+              ${item.is_active_hook ? '<span class="pill">Active Chat</span>' : ""}
+            </span>
+            <span class="mono text-muted truncate" style="font-size:10px">${esc(item.branch ? `${item.branch} · ` : "")}${esc(item.path)}</span>
+          </span>
+          ${isCurrent ? `<span class="text-accent">${ICONS.check(14)}</span>` : ""}
+        </button>`;
+      }).join("") : '<div class="text-muted">No matching repositories registered yet.</div>'}
+    </div>
+  </div>
+
+  <footer class="drawer-footer">
+    <div class="micro-label" style="margin-bottom:6px">OPEN LOCAL PATH</div>
+    <div class="repo-manual-row">
+      <input
+        class="field-input"
+        style="height:32px;font-size:11px"
+        type="text"
+        data-input="manual-repo-path"
+        placeholder="/path/to/repo"
+        value="${esc(state.manualRepoInput)}"
+      />
+      <button type="button" class="hdr-btn" style="height:32px;padding:0 12px" data-action="open-manual-repo" ${!state.manualRepoInput.trim() ? "disabled" : ""}>
+        Open
+      </button>
+    </div>
+  </footer>`;
+}
+
+export function renderOnboardingView(state: UiState): string {
+  const data = state.data!;
+  const isOutdated = data.view_state === "outdated_sdd";
+  const info = data.onboarding;
+  const title = info?.title || (isOutdated ? "SDD scripts need an upgrade" : "Not a Gantry-SDD repository yet");
+  const desc = info?.description || (isOutdated
+    ? "Run `sdd-sync` in this repository to upgrade `.agents/scripts/sdd_stage.py`."
+    : "Run `sdd-sync .` to initialize Gantry-SDD in this workspace, or switch to an SDD repository below.");
+  const syncCmd = info?.sync_command || (isOutdated ? "sdd-sync" : "sdd-sync .");
+  const avail = info?.available_sdd_repos || [];
+
+  return `
+  <section class="main-block">
+    <div class="headline-group">
+      <div class="headline-row">
+        <div class="headline-left">
+          <span class="status-dot ${isOutdated ? "dot-warn" : "dot-accent"}"></span>
+          <h2 class="headline-title">${esc(title)}</h2>
+        </div>
+        <span class="pill ${isOutdated ? "pill-warn" : ""}">${isOutdated ? "Legacy" : "No SDD"}</span>
+      </div>
+      <p class="headline-desc">${cleanMd(desc)}</p>
+      ${data.repo.root ? `<div class="mono text-muted truncate" style="font-size:11px" title="${esc(data.repo.root)}">${esc(data.repo.root)}</div>` : ""}
+    </div>
+
+    <div class="card card-form">
+      <span class="micro-label">${isOutdated ? "UPGRADE COMMAND" : "QUICK SETUP"}</span>
+      <div class="onboarding-cmd mono">${esc(syncCmd)}</div>
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" data-action="refresh">
+          <span class="text-accent">${ICONS.refresh(12, state.loading)}</span>
+          <span>Recheck</span>
+        </button>
+        <button type="button" class="btn-secondary" data-action="toggle-repo-picker">
+          <span class="text-secondary">${ICONS.repo(12)}</span>
+          <span>Switch Repo</span>
+        </button>
+      </div>
+    </div>
+
+    ${avail.length ? `
+    <div class="card">
+      <div class="card-head">
+        <span class="micro-label">READY SDD REPOSITORIES</span>
+        <span class="mono text-muted" style="font-size:11px">${avail.length}</span>
+      </div>
+      ${avail.map((r) => `
+      <button type="button" class="list-row check-row" data-action="select-repo" data-repo="${esc(r.path)}" title="${esc(r.path)}">
+        <span class="list-row-left">
+          <span class="status-dot dot-ok"></span>
+          <span class="truncate" style="font-size:12px;font-weight:500;flex-shrink:0;max-width:140px">${esc(r.name)}</span>
+          ${r.branch ? `<span class="mono text-muted truncate" style="font-size:10px;min-width:0">${esc(r.branch)}</span>` : ""}
+        </span>
+        <span class="text-accent">${ICONS.arrowRight(11)}</span>
+      </button>`).join("")}
+    </div>` : ""}
+  </section>`;
 }
 
 export function getLiveStageId(stages: StageStep[]): StageStep["id"] {
@@ -1403,11 +1698,27 @@ export function renderApp(state: UiState): string {
     <button type="button" data-action="dismiss-toast" aria-label="Dismiss">&times;</button>
   </div>` : "";
 
+  const hintHtml = renderActiveRepoHintBanner(state);
+  const guardHtml = renderDispatchGuardBanner(state);
+
+  if (state.repoPickerOpen) {
+    return `${renderTopHeader(state)}${toastHtml}${renderRepoPicker(state)}`;
+  }
+
   if (state.switcherOpen) {
-    return `${renderTopHeader(state)}${toastHtml}${renderSwitcherDrawer(state)}`;
+    return `${renderTopHeader(state)}${hintHtml}${toastHtml}${renderSwitcherDrawer(state)}`;
   }
 
   const data = state.data;
+  if (data.view_state === "not_sdd" || data.view_state === "outdated_sdd") {
+    return `
+    ${renderTopHeader(state)}
+    ${hintHtml}
+    ${guardHtml}
+    ${toastHtml}
+    <main class="sdd-scroll">${renderOnboardingView(state)}</main>`;
+  }
+
   const effectiveView = state.forceIdleCreate || !data.active_iteration ? "idle" : data.view_state;
   const active = data.active_iteration;
 
@@ -1465,8 +1776,10 @@ export function renderApp(state: UiState): string {
 
   return `
   ${renderTopHeader(state)}
+  ${hintHtml}
   ${stageRailHtml}
   ${reviewBannerHtml}
+  ${guardHtml}
   ${toastHtml}
   <main class="sdd-scroll">${bodyHtml}</main>`;
 }

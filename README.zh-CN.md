@@ -123,7 +123,7 @@ Agent 边聊边顺手改了 6 个文件，忘了之前分支里的硬约束，�
 
 ## 快速开始
 
-一次安装全局 `sdd-sync` 命令（仅需 Python 3.10+ 与 Git，零第三方依赖）：
+一次安装全局 `sdd-sync` 命令与全局多仓 AGY 侧栏插件（仅需 Python 3.10+ 与 Git，零第三方依赖）：
 
 ```bash
 git clone https://github.com/isKEKE/Gantry-SDD.git
@@ -160,7 +160,7 @@ $sdd-delivery 001                                      # 自动生成 delivery.m
 
 | 工具 / Harness | 支持程度 | 接入方式 |
 | :--- | :---: | :--- |
-| **Antigravity (AGY)** | 原生 Hook + Skills + 侧栏插件 | `.agents/hooks.json`（`SessionStart`/`Stop` 校验与 Trace）+ `.agents/skills/` + 仓库级 MCP App 侧栏控制面（`.agents/plugins/gantry-sdd/`，下游零依赖） |
+| **Antigravity (AGY)** | 原生 Hook + Skills + 全局侧栏插件 | `.agents/hooks.json`（`SessionStart`/`Stop` 校验与 Trace）+ `.agents/skills/` + 全局单例多仓 MCP App 侧栏控制面（`~/.gemini/config/plugins/gantry-sdd/`，经 `sdd-sync --install-global` 或 `--install-agy-plugin` 安装，零运行依赖） |
 | **Codex CLI** | 原生 Hook + Skills | `.codex/hooks.json` + `.codex/config.toml` + `agents/openai.yaml`（禁止隐式触发） |
 | **Pi Coding Agent** | 原生扩展 + Skills | `.pi/extensions/sdd-checks.ts`（`agent_settled` 检查与 Trace）+ `/skill:sdd-*` |
 | **GitHub Copilot** | 仓库级指令 | `.github/copilot-instructions.md` + 通用 Python CLI |

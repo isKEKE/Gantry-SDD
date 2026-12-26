@@ -16,11 +16,23 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 DEFAULT_REMOTE_URL = "https://github.com/isKEKE/Gantry-SDD.git"
 DEFAULT_CONFIG_PATH = Path.home() / ".config" / "sdd-sync" / "config.json"
+DEFAULT_REPOS_PATH = Path.home() / ".config" / "sdd-sync" / "repos.json"
+DEFAULT_AGY_PLUGIN_DIR = Path.home() / ".gemini" / "config" / "plugins" / "gantry-sdd"
+AGY_PLUGIN_FILES = (
+    "plugin.json",
+    "mcp_config.json",
+    "hooks.json",
+    "track_workspace.py",
+    "server.py",
+    "ui/panel.html",
+)
+LEGACY_WORKSPACE_PLUGIN_REL = ".agents/plugins/gantry-sdd"
 
 VERSION_MANIFEST_REL = ".agents/.sdd-version.json"
 FRAMEWORK_PREFIXES = (".agents/", ".codex/", ".pi/")
@@ -244,7 +256,7 @@ def _list_upstream_files(source_dir: Path, *, is_git_checkout: bool) -> list[str
         res = _run(["git", "ls-files"], cwd=source_dir)
         if res.returncode == 0:
             raw = [line.strip().replace("\\", "/") for line in res.stdout.splitlines() if line.strip()]
-            return sorted(p for p in raw if is_framework_path(p))
+            return sorted(p for p in raw if is_framework_path(p) and (source_dir / p).is_file())
 
     found: list[str] = []
     for path in source_dir.rglob("*"):
@@ -386,7 +398,19 @@ def _collect_stale_files(
             if rel not in new_files:
                 stale.add(rel)
 
-    # 3. Stale files inside upstream-owned .agents/plugins/<name>/ directories
+    # 3. Always prune legacy workspace-scoped .agents/plugins/gantry-sdd/ files
+    #    (migrated to global ~/.gemini/config/plugins/gantry-sdd/), while preserving
+    #    any user/third-party plugins under .agents/plugins/<other>/.
+    legacy_plugin_dir = target_root / LEGACY_WORKSPACE_PLUGIN_REL
+    if legacy_plugin_dir.is_dir():
+        for file_path in legacy_plugin_dir.rglob("*"):
+            if not file_path.is_file():
+                continue
+            rel = file_path.relative_to(target_root).as_posix()
+            if rel not in new_files:
+                stale.add(rel)
+
+    # 4. Stale files inside any remaining upstream-owned .agents/plugins/<name>/ directories
     upstream_plugins = {
         Path(rel).parts[2]
         for rel in new_files
@@ -406,6 +430,153 @@ def _collect_stale_files(
                 stale.add(rel)
 
     return sorted(stale)
+
+
+def _resolve_repos_path() -> Path:
+    override = os.environ.get("SDD_SYNC_REPOS_PATH", "").strip()
+    if override:
+        return Path(override).expanduser().resolve()
+    return (Path.home() / ".config" / "sdd-sync" / "repos.json").resolve()
+
+
+def _resolve_agy_plugin_dir() -> Path:
+    override = os.environ.get("GANTRY_SDD_AGY_PLUGIN_DIR", "").strip()
+    if override:
+        return Path(override).expanduser().resolve()
+    return (Path.home() / ".gemini" / "config" / "plugins" / "gantry-sdd").resolve()
+
+
+def _repo_key(path: Path | str) -> str:
+    try:
+        resolved = str(Path(path).expanduser().resolve())
+    except OSError:
+        resolved = str(path)
+    norm = os.path.normcase(resolved).replace("\\", "/")
+    if len(norm) > 1 and not (len(norm) == 3 and norm[1:3] == ":/"):
+        norm = norm.rstrip("/")
+    return norm
+
+
+def _atomic_write_json(target: Path, payload: dict) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.parent / f".{target.name}.{os.getpid()}.{time.time_ns()}.tmp"
+    text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+    try:
+        tmp.write_text(text, encoding="utf-8", newline="\n")
+        os.replace(tmp, target)
+    except OSError:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except OSError:
+            pass
+        raise
+
+
+def _register_synced_repo(target_root: Path) -> Path:
+    """Atomically register a synced repository in repos.json and drop missing paths."""
+    repos_path = _resolve_repos_path()
+    canonical = target_root.resolve()
+    target_key = _repo_key(canonical)
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    existing_entries: list[dict[str, str]] = []
+    if repos_path.is_file():
+        try:
+            raw = json.loads(repos_path.read_text(encoding="utf-8"))
+            items = raw.get("repos", []) if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
+            for item in items:
+                if isinstance(item, str) and item.strip():
+                    existing_entries.append({"path": item.strip(), "name": Path(item.strip()).name, "last_synced_at": ""})
+                elif isinstance(item, dict) and str(item.get("path") or "").strip():
+                    p = str(item["path"]).strip()
+                    existing_entries.append({
+                        "path": p,
+                        "name": str(item.get("name") or Path(p).name),
+                        "last_synced_at": str(item.get("last_synced_at") or ""),
+                    })
+        except (OSError, json.JSONDecodeError):
+            existing_entries = []
+
+    merged: list[dict[str, str]] = [
+        {"path": str(canonical), "name": canonical.name or str(canonical), "last_synced_at": now}
+    ]
+    seen = {target_key}
+    for entry in existing_entries:
+        p = Path(entry["path"]).expanduser()
+        if not p.is_dir():
+            continue
+        k = _repo_key(p)
+        if not k or k in seen:
+            continue
+        seen.add(k)
+        merged.append({
+            "path": str(p.resolve()),
+            "name": entry["name"] or p.name,
+            "last_synced_at": entry["last_synced_at"],
+        })
+
+    _atomic_write_json(repos_path, {"schema_version": 1, "repos": merged})
+    return repos_path
+
+
+def _install_agy_plugin(source_dir: Path, *, target_dir: Path | None = None) -> dict:
+    """Install or update the global singleton AGY side-pane plugin from upstream source."""
+    plugin_src = source_dir / "plugins" / "gantry-sdd"
+    missing = [rel for rel in AGY_PLUGIN_FILES if not (plugin_src / rel).is_file()]
+    if missing:
+        raise RuntimeError(
+            f"Global AGY plugin source incomplete under {plugin_src} (missing: {', '.join(missing)})"
+        )
+
+    dst_dir = (target_dir or _resolve_agy_plugin_dir()).resolve()
+    dst_dir.mkdir(parents=True, exist_ok=True)
+
+    expected = set(AGY_PLUGIN_FILES)
+    created: list[str] = []
+    updated: list[str] = []
+    unchanged: list[str] = []
+    for rel in AGY_PLUGIN_FILES:
+        src_file = plugin_src / rel
+        dst_file = dst_dir / rel
+        src_bytes = src_file.read_bytes()
+        if dst_file.is_file():
+            if _normalize_bytes(dst_file.read_bytes()) == _normalize_bytes(src_bytes):
+                unchanged.append(rel)
+                continue
+            dst_file.parent.mkdir(parents=True, exist_ok=True)
+            dst_file.write_bytes(src_bytes)
+            shutil.copymode(src_file, dst_file)
+            updated.append(rel)
+        else:
+            dst_file.parent.mkdir(parents=True, exist_ok=True)
+            dst_file.write_bytes(src_bytes)
+            shutil.copymode(src_file, dst_file)
+            created.append(rel)
+
+    pruned: list[str] = []
+    for file_path in list(dst_dir.rglob("*")):
+        if not file_path.is_file():
+            continue
+        rel = file_path.relative_to(dst_dir).as_posix()
+        if "__pycache__" in Path(rel).parts or rel.endswith((".pyc", ".pyo")):
+            continue
+        if rel not in expected:
+            try:
+                file_path.unlink()
+                _remove_empty_parents(file_path, dst_dir)
+                pruned.append(rel)
+            except OSError:
+                pass
+
+    return {
+        "installed": True,
+        "target": str(dst_dir),
+        "created": created,
+        "updated": updated,
+        "unchanged_count": len(unchanged),
+        "pruned": sorted(pruned),
+    }
 
 
 def _sync_from_checkout(
@@ -533,12 +704,24 @@ def _sync_from_checkout(
             newline="\n",
         )
 
-    # Optional self-update of global install copy
+    # Register synced repository in ~/.config/sdd-sync/repos.json for global AGY plugin switcher
+    repos_registry: str | None = None
+    if not args.dry_run:
+        try:
+            repos_registry = str(_register_synced_repo(target_root))
+        except OSError:
+            repos_registry = None
+
+    # Optional self-update of global install copy (and already-installed global AGY plugin)
     self_updated = False
+    agy_plugin_updated: dict | None = None
     if args.self_update and not args.dry_run:
         upstream_self = source_dir / ".agents/scripts/sdd_sync.py"
         if upstream_self.is_file():
             self_updated = _install_global_shims(upstream_self)
+        plugin_dst = _resolve_agy_plugin_dir()
+        if (plugin_dst / "plugin.json").is_file() and (source_dir / "plugins" / "gantry-sdd" / "plugin.json").is_file():
+            agy_plugin_updated = _install_agy_plugin(source_dir, target_dir=plugin_dst)
 
     # Run post-sync repository check
     check_status = "skipped"
@@ -562,13 +745,16 @@ def _sync_from_checkout(
         "skipped": skipped,
         "conflicts": conflicts,
         "gitignore": {"status": gi_status, "added": gi_added},
+        "repos_registry": repos_registry,
         "self_updated": self_updated,
+        "agy_plugin_updated": agy_plugin_updated,
         "check": {"status": check_status, "output": check_output},
     }
 
 
 def _install_global_shims(script_source: Path) -> bool:
-    bin_dir = Path.home() / ".local" / "bin"
+    bin_override = os.environ.get("SDD_SYNC_BIN_DIR", "").strip()
+    bin_dir = Path(bin_override).expanduser().resolve() if bin_override else (Path.home() / ".local" / "bin")
     bin_dir.mkdir(parents=True, exist_ok=True)
     src_bytes = script_source.read_bytes()
 
@@ -645,6 +831,8 @@ def _print_summary(report: dict) -> None:
         )
     if report["self_updated"]:
         print("  Global sdd-sync CLI updated in ~/.local/bin")
+    if report.get("agy_plugin_updated"):
+        print(f"  Global AGY plugin updated in {report['agy_plugin_updated']['target']}")
     chk = report["check"]
     if chk["status"] != "skipped":
         print(f"  Check  : {chk['status']}")
@@ -713,12 +901,17 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--self-update",
         action="store_true",
-        help="Also refresh the global sdd-sync install under ~/.local/bin.",
+        help="Also refresh the global sdd-sync install under ~/.local/bin and any installed global AGY plugin.",
     )
     p.add_argument(
         "--install-global",
         action="store_true",
-        help="Install this sdd_sync.py script as global `sdd-sync` in ~/.local/bin and exit.",
+        help="Install global `sdd-sync` in ~/.local/bin AND the global AGY side-pane plugin in ~/.gemini/config/plugins/gantry-sdd/, then exit.",
+    )
+    p.add_argument(
+        "--install-agy-plugin",
+        action="store_true",
+        help="Install or update only the global AGY side-pane plugin in ~/.gemini/config/plugins/gantry-sdd/ and exit.",
     )
     p.add_argument(
         "--version-info",
@@ -738,16 +931,113 @@ def _build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _fetch_upstream_checkout(
+    args: argparse.Namespace,
+    tmp_root: Path,
+    *,
+    prefer_script_repo: bool = False,
+) -> tuple[Path, str, bool, dict[str, str | None]]:
+    """Resolve and materialize an upstream checkout (remote clone or local directory)."""
+    user_cfg = _load_user_config()
+    raw_source = args.source or os.environ.get("SDD_SYNC_SOURCE") or user_cfg.get("source")
+    fallback_url = (
+        None
+        if args.source
+        else (os.environ.get("SDD_SYNC_FALLBACK_URL") or user_cfg.get("fallback_url"))
+    )
+
+    if prefer_script_repo and not args.source and not args.ref:
+        script_repo = Path(__file__).resolve().parents[2]
+        if (script_repo / "plugins/gantry-sdd/plugin.json").is_file():
+            is_git = (script_repo / ".git").exists()
+            meta = _read_git_meta(script_repo) if is_git else {"commit": None, "short_commit": None, "tag": None}
+            return script_repo, str(script_repo), is_git, meta
+
+    if args.local:
+        raw_source = str(_detect_local_source(user_cfg))
+        fallback_url = None
+    elif not raw_source:
+        raw_source = DEFAULT_REMOTE_URL
+
+    tmp_dir = tmp_root / "upstream"
+    source_label = raw_source
+
+    if _is_git_url(raw_source):
+        ok, err = _clone_remote(raw_source, tmp_dir, args.ref)
+        if not ok and fallback_url and fallback_url != raw_source:
+            if not args.json:
+                print(
+                    f"sdd-sync notice: primary source failed, retrying fallback ({fallback_url})...",
+                    file=sys.stderr,
+                )
+            _rmtree_force(tmp_dir)
+            ok, err2 = _clone_remote(fallback_url, tmp_dir, args.ref)
+            if ok:
+                source_label = fallback_url
+            else:
+                raise RuntimeError(f"failed to clone upstream ({err}; fallback: {err2})")
+        elif not ok:
+            raise RuntimeError(f"failed to clone {raw_source}: {err}")
+        return tmp_dir, source_label, True, _read_git_meta(tmp_dir)
+
+    local_dir = Path(raw_source).expanduser().resolve()
+    if not local_dir.is_dir():
+        raise RuntimeError(f"local source not found: {local_dir}")
+    source_label = str(local_dir)
+    if args.ref:
+        _extract_local_ref(local_dir, tmp_dir, args.ref)
+        return tmp_dir, source_label, False, _read_git_meta(local_dir, args.ref)
+    is_git = (local_dir / ".git").exists()
+    meta = _read_git_meta(local_dir) if is_git else {"commit": None, "short_commit": None, "tag": None}
+    return local_dir, source_label, is_git, meta
+
+
 def main(argv: list[str] | None = None) -> int:
     _configure_stdio()
     parser = _build_parser()
     args = parser.parse_args(argv)
 
-    if args.install_global:
-        src = Path(__file__).resolve()
-        _install_global_shims(src)
-        print(f"Installed global sdd-sync into {Path.home() / '.local' / 'bin'}")
-        return 0
+    if args.install_global or args.install_agy_plugin:
+        tmp_root = Path(tempfile.mkdtemp(prefix="sdd-sync-global-"))
+        try:
+            checkout_dir, source_label, _, _ = _fetch_upstream_checkout(
+                args, tmp_root, prefer_script_repo=True
+            )
+            bin_override = os.environ.get("SDD_SYNC_BIN_DIR", "").strip()
+            bin_dir = Path(bin_override).expanduser().resolve() if bin_override else (Path.home() / ".local" / "bin")
+            cli_installed = False
+            if args.install_global:
+                src_script = checkout_dir / ".agents/scripts/sdd_sync.py"
+                if not src_script.is_file():
+                    src_script = Path(__file__).resolve()
+                _install_global_shims(src_script)
+                cli_installed = True
+            plugin_report = _install_agy_plugin(checkout_dir)
+            payload = {
+                "ok": True,
+                "source": source_label,
+                "cli_installed": cli_installed,
+                "cli_bin_dir": str(bin_dir) if cli_installed else None,
+                "agy_plugin": plugin_report,
+            }
+            if args.json:
+                print(json.dumps(payload, indent=2, ensure_ascii=False))
+            else:
+                if cli_installed:
+                    print(f"Installed global sdd-sync into {bin_dir}")
+                print(
+                    f"Installed global AGY plugin into {plugin_report['target']} "
+                    f"(+{len(plugin_report['created'])} created, "
+                    f"~{len(plugin_report['updated'])} updated, "
+                    f"-{len(plugin_report['pruned'])} pruned, "
+                    f"={plugin_report['unchanged_count']} unchanged)"
+                )
+            return 0
+        except RuntimeError as exc:
+            print(f"sdd-sync error: {exc}", file=sys.stderr)
+            return 2
+        finally:
+            _rmtree_force(tmp_root)
 
     try:
         target_root = _resolve_target_root(args.target, allow_non_git=args.allow_non_git)
@@ -790,69 +1080,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if report["check"]["status"] in ("passed", "skipped") else 2
 
     # Resolve source (CLI --source > env > ~/.config/sdd-sync/config.json > default GitHub URL)
-    user_cfg = _load_user_config()
-    raw_source = args.source or os.environ.get("SDD_SYNC_SOURCE") or user_cfg.get("source")
-    fallback_url = (
-        None
-        if args.source
-        else (os.environ.get("SDD_SYNC_FALLBACK_URL") or user_cfg.get("fallback_url"))
-    )
-    if args.local:
+    tmp_root = Path(tempfile.mkdtemp(prefix="sdd-sync-"))
+    try:
         try:
-            raw_source = str(_detect_local_source(user_cfg))
+            checkout_dir, source_label, is_git_checkout, meta = _fetch_upstream_checkout(args, tmp_root)
         except RuntimeError as exc:
             print(f"sdd-sync error: {exc}", file=sys.stderr)
             return 2
-        fallback_url = None
-    elif not raw_source:
-        raw_source = DEFAULT_REMOTE_URL
-
-    tmp_root = Path(tempfile.mkdtemp(prefix="sdd-sync-"))
-    try:
-        tmp_dir = tmp_root / "upstream"
-        is_git_checkout = False
-        source_label = raw_source
-
-        if _is_git_url(raw_source):
-            ok, err = _clone_remote(raw_source, tmp_dir, args.ref)
-            if not ok and fallback_url and fallback_url != raw_source:
-                if not args.json:
-                    print(
-                        f"sdd-sync notice: primary source failed, retrying fallback ({fallback_url})...",
-                        file=sys.stderr,
-                    )
-                _rmtree_force(tmp_dir)
-                ok, err2 = _clone_remote(fallback_url, tmp_dir, args.ref)
-                if ok:
-                    source_label = fallback_url
-                else:
-                    print(f"sdd-sync error: failed to clone upstream ({err}; fallback: {err2})", file=sys.stderr)
-                    return 2
-            elif not ok:
-                print(f"sdd-sync error: failed to clone {raw_source}: {err}", file=sys.stderr)
-                return 2
-            checkout_dir = tmp_dir
-            is_git_checkout = True
-            meta = _read_git_meta(checkout_dir)
-        else:
-            local_dir = Path(raw_source).expanduser().resolve()
-            if not local_dir.is_dir():
-                print(f"sdd-sync error: local source not found: {local_dir}", file=sys.stderr)
-                return 2
-            source_label = str(local_dir)
-            if args.ref:
-                try:
-                    _extract_local_ref(local_dir, tmp_dir, args.ref)
-                except RuntimeError as exc:
-                    print(f"sdd-sync error: {exc}", file=sys.stderr)
-                    return 2
-                checkout_dir = tmp_dir
-                is_git_checkout = False
-                meta = _read_git_meta(local_dir, args.ref)
-            else:
-                checkout_dir = local_dir
-                is_git_checkout = (local_dir / ".git").exists()
-                meta = _read_git_meta(local_dir) if is_git_checkout else {"commit": None, "short_commit": None, "tag": None}
 
         # Delegate to fetched upstream sdd_sync.py if present and different from current file,
         # so future SDD framework layout updates apply automatically without reinstalling the shim.

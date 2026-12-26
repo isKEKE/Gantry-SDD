@@ -56,7 +56,7 @@ Each Iteration gets a repository-wide monotonic ID under `.sdd/`:
 
 ## 3. Deterministic Stage CLI (`sdd_stage.py`)
 
-Machine-verifiable facts, state queries, and mechanical actions are managed by `.agents/scripts/sdd_stage.py` with zero LLM tokens (and invoked directly by the AGY side-pane plugin):
+Machine-verifiable facts, state queries, and mechanical actions are managed by `.agents/scripts/sdd_stage.py` with zero LLM tokens (and routed dynamically per repository by the global AGY side-pane plugin `~/.gemini/config/plugins/gantry-sdd/`, installed via `sdd-sync --install-global` or `--install-agy-plugin`, with 1-click multi-repo switching and cross-repo send protection):
 
 ```bash
 python .agents/scripts/sdd_stage.py status --json

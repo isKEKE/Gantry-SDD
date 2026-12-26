@@ -4,10 +4,13 @@ import {
   applyHostStyleVariables,
 } from "@modelcontextprotocol/ext-apps";
 import {
+  basenameOfPath,
   buildCompactFileTree,
   collectTreeDirKeys,
   getLiveStageId,
+  normalizeComparePath,
   renderApp,
+  type RepoCatalogItem,
   type StageStep,
   type StatusPayload,
   type UiState,
@@ -34,6 +37,16 @@ const state: UiState = {
   canSendMessage: false,
   selectedIterationId: null,
   inspectStage: null,
+  selectedRepoPath: null,
+  repoPinnedByUser: false,
+  repoPickerOpen: false,
+  repoPickerFilter: "",
+  manualRepoInput: "",
+  repoCatalog: [],
+  activeHookRepoPath: "",
+  boundViaChatTool: false,
+  dismissedHintForRepo: null,
+  pendingChatDispatch: null,
 };
 
 let appInstance: App | null = null;
@@ -68,7 +81,41 @@ function showToast(tone: "ok" | "err" | "info", text: string): void {
   render();
 }
 
+function sameRepo(a: string | null | undefined, b: string | null | undefined): boolean {
+  const ka = normalizeComparePath(a);
+  const kb = normalizeComparePath(b);
+  return Boolean(ka && kb && ka === kb);
+}
+
+function isUserInteracting(): boolean {
+  return Boolean(
+    state.busyAction ||
+    state.slugInput.trim() ||
+    state.repoPickerOpen ||
+    state.switcherOpen ||
+    state.pendingChatDispatch
+  );
+}
+
+function resetIterationSelections(): void {
+  state.selectedIterationId = null;
+  state.selectedWaves = {};
+  state.selectedFiles = {};
+  state.collapsedDirs = {};
+  state.confirmRollback = false;
+  state.inspectStage = null;
+  state.forceIdleCreate = false;
+  state.pendingChatDispatch = null;
+}
+
 function syncSelectionsFromPayload(payload: StatusPayload): void {
+  const binding = payload.workspace_binding;
+  if (binding?.active_hook_repo) {
+    state.activeHookRepoPath = binding.active_hook_repo;
+  }
+  if (!state.selectedRepoPath && payload.repo?.root) {
+    state.selectedRepoPath = payload.repo.root;
+  }
   const active = payload.active_iteration;
   if (!active) return;
   for (const w of active.waves) {
@@ -100,6 +147,62 @@ function extractStructured<T = Record<string, unknown>>(result: unknown): T | nu
   return null;
 }
 
+export async function callWithRepo(
+  name: string,
+  args: Record<string, unknown> = {},
+  includeRepo = true
+): Promise<unknown> {
+  if (!appInstance) {
+    throw new Error("MCP host not connected");
+  }
+  const merged: Record<string, unknown> = { ...args };
+  if (includeRepo && !merged.repo) {
+    const target = state.selectedRepoPath || state.data?.repo?.root || "";
+    if (target) {
+      merged.repo = target;
+    }
+  }
+  return appInstance.callServerTool({ name, arguments: merged });
+}
+
+export async function loadRepoCatalog(): Promise<void> {
+  if (!appInstance) return;
+  try {
+    const res = await appInstance.callServerTool({ name: "sdd_list_repos", arguments: {} });
+    const parsed = extractStructured<{
+      ok?: boolean;
+      active_hook_repo?: string;
+      repos?: RepoCatalogItem[];
+    }>(res);
+    if (parsed?.ok && Array.isArray(parsed.repos)) {
+      state.repoCatalog = parsed.repos;
+      if (parsed.active_hook_repo) {
+        state.activeHookRepoPath = parsed.active_hook_repo;
+      }
+      render();
+    }
+  } catch {
+    // Catalog load is best-effort
+  }
+}
+
+export async function switchRepo(repoPath: string, pinned: boolean): Promise<void> {
+  const clean = repoPath.trim();
+  if (!clean) return;
+  state.selectedRepoPath = clean;
+  state.repoPinnedByUser = pinned;
+  state.repoPickerOpen = false;
+  state.switcherOpen = false;
+  state.manualRepoInput = "";
+  state.dismissedHintForRepo = null;
+  resetIterationSelections();
+  if (!appInstance) {
+    showToast("info", `Switched repo (preview): ${basenameOfPath(clean)}`);
+    return;
+  }
+  await refreshState(false);
+}
+
 export async function refreshState(silent = false): Promise<void> {
   if (!appInstance || inFlightStatus) return;
   inFlightStatus = true;
@@ -112,10 +215,29 @@ export async function refreshState(silent = false): Promise<void> {
     if (state.selectedIterationId) {
       args.iteration = state.selectedIterationId;
     }
+    const passExplicitRepo = Boolean(state.selectedRepoPath && (state.repoPinnedByUser || isUserInteracting()));
+    if (passExplicitRepo && state.selectedRepoPath) {
+      args.repo = state.selectedRepoPath;
+    }
     const res = await appInstance.callServerTool({ name: "sdd_status", arguments: args });
     const parsed = extractStructured<StatusPayload & { ok?: boolean; error?: string }>(res);
     if (parsed && parsed.schema_version) {
+      const prevRoot = state.data?.repo?.root || "";
+      const nextRoot = parsed.repo?.root || "";
+      const hookRepo = parsed.workspace_binding?.active_hook_repo || "";
+
+      if (hookRepo) {
+        state.activeHookRepoPath = hookRepo;
+      }
+
+      // If repo auto-switched while not pinned, clear stale per-repo iteration/file selections
+      if (prevRoot && nextRoot && !sameRepo(prevRoot, nextRoot)) {
+        resetIterationSelections();
+      }
       state.data = parsed;
+      if (!state.repoPinnedByUser && nextRoot) {
+        state.selectedRepoPath = nextRoot;
+      }
       syncSelectionsFromPayload(parsed);
     } else if (!silent) {
       showToast("err", parsed?.error || "Failed to read SDD status");
@@ -151,6 +273,45 @@ async function sendPromptToChat(text: string, targetNew: boolean): Promise<void>
   } else {
     showToast("ok", targetNew ? `Launched new session: ${text}` : `Sent to chat: ${text}`);
   }
+}
+
+export async function requestSendPrompt(text: string, targetNew: boolean): Promise<void> {
+  const data = state.data;
+  const binding = data?.workspace_binding;
+  const targetRepoPath = data?.repo?.root || state.selectedRepoPath || "";
+  const targetRepoName = data?.repo?.name || basenameOfPath(targetRepoPath) || "current repo";
+  const activeHookPath = state.activeHookRepoPath || binding?.active_hook_repo || "";
+  const activeHookName = basenameOfPath(activeHookPath);
+
+  const mismatchWithHook = Boolean(activeHookPath && targetRepoPath && !sameRepo(activeHookPath, targetRepoPath));
+  const trustedSources = new Set(["explicit_arg", "host_context", "cli_fallback"]);
+  const unverifiedSource = Boolean(
+    binding && !trustedSources.has(binding.source) && !state.boundViaChatTool
+  );
+
+  let reason = "";
+  if (mismatchWithHook) {
+    reason = `Panel is viewing "${targetRepoName}", while your active chat is in "${activeHookName}". Confirm before dispatching to avoid cross-repo split-brain.`;
+  } else if (state.repoPinnedByUser && !binding?.matches_active_hook) {
+    reason = `Panel is manually pinned to "${targetRepoName}" and the active chat workspace is unverified. Confirm before sending.`;
+  } else if (unverifiedSource) {
+    reason = `Panel opened without an explicit chat workspace binding (${binding?.source || "fallback"}). Confirm your active chat is in "${targetRepoName}" before sending.`;
+  }
+
+  if (reason) {
+    state.pendingChatDispatch = {
+      text,
+      targetNew,
+      targetRepoName,
+      targetRepoPath,
+      activeHookRepoName: activeHookName,
+      reason,
+    };
+    render();
+    return;
+  }
+
+  await sendPromptToChat(text, targetNew);
 }
 
 export async function openFileInPane(relPath: string): Promise<void> {
@@ -198,8 +359,78 @@ export async function dispatchAction(action: string, el: HTMLElement): Promise<v
     return;
   }
 
+  if (action === "toggle-repo-picker") {
+    state.repoPickerOpen = !state.repoPickerOpen;
+    if (state.repoPickerOpen) {
+      state.switcherOpen = false;
+      state.confirmRollback = false;
+      render();
+      void loadRepoCatalog();
+    } else {
+      render();
+    }
+    return;
+  }
+
+  if (action === "select-repo") {
+    const target = el.dataset.repo || "";
+    if (target) {
+      const isActiveHook = sameRepo(target, state.activeHookRepoPath);
+      await switchRepo(target, !isActiveHook);
+    }
+    return;
+  }
+
+  if (action === "open-manual-repo") {
+    const target = state.manualRepoInput.trim();
+    if (target) {
+      const isActiveHook = sameRepo(target, state.activeHookRepoPath);
+      await switchRepo(target, !isActiveHook);
+    }
+    return;
+  }
+
+  if (action === "follow-active-repo") {
+    const activeHook = state.activeHookRepoPath || state.data?.workspace_binding?.active_hook_repo || "";
+    state.pendingChatDispatch = null;
+    state.dismissedHintForRepo = null;
+    if (activeHook) {
+      await switchRepo(activeHook, false);
+    } else {
+      state.repoPinnedByUser = false;
+      state.selectedRepoPath = null;
+      await refreshState(false);
+    }
+    return;
+  }
+
+  if (action === "dismiss-repo-hint") {
+    state.dismissedHintForRepo = state.activeHookRepoPath || state.data?.workspace_binding?.active_hook_repo || null;
+    render();
+    return;
+  }
+
+  if (action === "confirm-chat-dispatch") {
+    const pending = state.pendingChatDispatch;
+    state.pendingChatDispatch = null;
+    render();
+    if (pending) {
+      await sendPromptToChat(pending.text, pending.targetNew);
+    }
+    return;
+  }
+
+  if (action === "cancel-chat-dispatch") {
+    state.pendingChatDispatch = null;
+    render();
+    return;
+  }
+
   if (action === "toggle-switcher") {
     state.switcherOpen = !state.switcherOpen;
+    if (state.switcherOpen) {
+      state.repoPickerOpen = false;
+    }
     state.confirmRollback = false;
     render();
     return;
@@ -355,6 +586,14 @@ export async function dispatchAction(action: string, el: HTMLElement): Promise<v
     return;
   }
 
+  if (action === "send-cmd") {
+    const cmd = el.dataset.cmd || "";
+    if (cmd) {
+      await requestSendPrompt(cmd, false);
+    }
+    return;
+  }
+
   if (!appInstance) {
     showToast("info", `Preview mode: ${action}`);
     return;
@@ -366,7 +605,7 @@ export async function dispatchAction(action: string, el: HTMLElement): Promise<v
     const it = el.dataset.iteration || active?.id;
     if (!it) return;
     try {
-      const res = await appInstance.callServerTool({ name: "sdd_plan_open", arguments: { iteration: it } });
+      const res = await callWithRepo("sdd_plan_open", { iteration: it });
       const data = extractStructured<{ ok?: boolean; error?: string; path?: string }>(res);
       if (data?.ok) {
         showToast("ok", `Opened ${data.path || "plan-view.html"} in browser`);
@@ -385,7 +624,7 @@ export async function dispatchAction(action: string, el: HTMLElement): Promise<v
     state.busyAction = "plan-init";
     render();
     try {
-      const res = await appInstance.callServerTool({ name: "sdd_plan_init", arguments: { slug } });
+      const res = await callWithRepo("sdd_plan_init", { slug });
       const data = extractStructured<{ ok?: boolean; error?: string; iteration?: string; branch?: string }>(res);
       if (data?.ok) {
         state.slugInput = "";
@@ -412,9 +651,10 @@ export async function dispatchAction(action: string, el: HTMLElement): Promise<v
     state.busyAction = action;
     render();
     try {
-      const res = await appInstance.callServerTool({
-        name: "sdd_plan_approve",
-        arguments: { iteration: active.id, waves: ids, all },
+      const res = await callWithRepo("sdd_plan_approve", {
+        iteration: active.id,
+        waves: ids,
+        all,
       });
       const data = extractStructured<{ ok?: boolean; error?: string; approved_plans?: string[] }>(res);
       if (!data?.ok) {
@@ -423,7 +663,7 @@ export async function dispatchAction(action: string, el: HTMLElement): Promise<v
         if (action === "approve-and-run") {
           const prefix = state.useSubagents ? "$sdd-agents " : "";
           const scopeArg = all ? " all" : ` ${ids.join(" ")}`;
-          await sendPromptToChat(`${prefix}$sdd-run ${active.num}${scopeArg}`, state.launchTarget === "new");
+          await requestSendPrompt(`${prefix}$sdd-run ${active.num}${scopeArg}`, state.launchTarget === "new");
         } else {
           showToast("ok", `Approved ${(data.approved_plans || ids).join(", ")}`);
         }
@@ -446,15 +686,12 @@ export async function dispatchAction(action: string, el: HTMLElement): Promise<v
     render();
     try {
       const isPush = action === "deliver-push";
-      const res = await appInstance.callServerTool({
-        name: "sdd_deliver_exec",
-        arguments: {
-          iteration: active.id,
-          files,
-          push: isPush,
-          commit_only: !isPush,
-          summary: `deliver ${active.title}`,
-        },
+      const res = await callWithRepo("sdd_deliver_exec", {
+        iteration: active.id,
+        files,
+        push: isPush,
+        commit_only: !isPush,
+        summary: `deliver ${active.title}`,
       });
       const data = extractStructured<{ ok?: boolean; error?: string; short_commit?: string; pushed?: boolean }>(res);
       if (data?.ok) {
@@ -479,13 +716,10 @@ export async function dispatchAction(action: string, el: HTMLElement): Promise<v
     state.busyAction = "baseline-create";
     render();
     try {
-      const res = await appInstance.callServerTool({
-        name: "sdd_baseline_create",
-        arguments: {
-          iteration: active.id,
-          files,
-          summary: `checkpoint ${active.next_baseline_id} for ${active.title}`,
-        },
+      const res = await callWithRepo("sdd_baseline_create", {
+        iteration: active.id,
+        files,
+        summary: `checkpoint ${active.next_baseline_id} for ${active.title}`,
       });
       const data = extractStructured<{ ok?: boolean; error?: string; output?: string }>(res);
       if (data?.ok) {
@@ -515,14 +749,11 @@ export async function dispatchAction(action: string, el: HTMLElement): Promise<v
     state.confirmRollback = false;
     render();
     try {
-      const res = await appInstance.callServerTool({
-        name: "sdd_baseline_rollback",
-        arguments: {
-          iteration: active.id,
-          to: target,
-          mode: "auto",
-          discard_working: true,
-        },
+      const res = await callWithRepo("sdd_baseline_rollback", {
+        iteration: active.id,
+        to: target,
+        mode: "auto",
+        discard_working: true,
       });
       const data = extractStructured<{ ok?: boolean; error?: string; output?: string }>(res);
       if (data?.ok) {
@@ -538,13 +769,6 @@ export async function dispatchAction(action: string, el: HTMLElement): Promise<v
       render();
     }
     return;
-  }
-
-  if (action === "send-cmd") {
-    const cmd = el.dataset.cmd || "";
-    if (cmd) {
-      await sendPromptToChat(cmd, false);
-    }
   }
 }
 
@@ -568,6 +792,12 @@ function bindEvents(): void {
     } else if (target.dataset.input === "switcher-filter") {
       state.switcherFilter = target.value;
       render();
+    } else if (target.dataset.input === "repo-picker-filter") {
+      state.repoPickerFilter = target.value;
+      render();
+    } else if (target.dataset.input === "manual-repo-path") {
+      state.manualRepoInput = target.value;
+      render();
     }
   });
 
@@ -587,7 +817,7 @@ function bindEvents(): void {
 function startPolling(): void {
   if (pollTimer !== null) window.clearInterval(pollTimer);
   pollTimer = window.setInterval(() => {
-    if (!document.hidden && !state.busyAction && !state.switcherOpen) {
+    if (!document.hidden && !state.busyAction && !state.switcherOpen && !state.repoPickerOpen) {
       void refreshState(true);
     }
   }, POLL_MS);
@@ -619,6 +849,13 @@ export async function connectApp(): Promise<void> {
     state.loading = false;
     state.canSendMessage = true;
     state.switcherOpen = Boolean(opts.switcherOpen);
+    state.repoPickerOpen = Boolean(opts.repoPickerOpen);
+    state.repoPinnedByUser = Boolean(opts.repoPinnedByUser);
+    state.selectedRepoPath = opts.selectedRepoPath ?? payload.repo?.root ?? null;
+    state.repoCatalog = opts.repoCatalog ?? [];
+    state.activeHookRepoPath = opts.activeHookRepoPath ?? payload.workspace_binding?.active_hook_repo ?? "";
+    state.dismissedHintForRepo = opts.dismissedHintForRepo ?? null;
+    state.pendingChatDispatch = opts.pendingChatDispatch ?? null;
     state.forceIdleCreate = Boolean(opts.forceIdleCreate);
     state.slugInput = opts.slugInput ?? "";
     state.selectedWaves = {};
@@ -640,7 +877,7 @@ export async function connectApp(): Promise<void> {
     return;
   }
 
-  const app = new App({ name: "Gantry SDD", version: "1.0.0" }, {});
+  const app = new App({ name: "Gantry SDD", version: "2.0.0" }, {});
   appInstance = app;
 
   app.ontoolinput = () => {
@@ -653,8 +890,13 @@ export async function connectApp(): Promise<void> {
     if (parsed && parsed.schema_version) {
       state.data = parsed;
       state.loading = false;
+      state.boundViaChatTool = parsed.workspace_binding?.source === "explicit_arg";
+      if (parsed.repo?.root) {
+        state.selectedRepoPath = parsed.repo.root;
+      }
       syncSelectionsFromPayload(parsed);
       render();
+      void loadRepoCatalog();
     }
   };
 
@@ -672,6 +914,7 @@ export async function connectApp(): Promise<void> {
     } else {
       render();
     }
+    void loadRepoCatalog();
     startPolling();
   } catch (err) {
     state.loading = false;

@@ -1,0 +1,30 @@
+{
+  "gantry-sdd-workspace": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python ./track_workspace.py || python3 ./track_workspace.py",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python ./track_workspace.py || python3 ./track_workspace.py",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": ".*open_sdd_panel|call_mcp_tool",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ./track_workspace.py || python3 ./track_workspace.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

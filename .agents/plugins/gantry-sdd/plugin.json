@@ -1,6 +1,0 @@
-{
-  "name": "gantry-sdd",
-  "displayName": "Gantry SDD",
-  "description": "Repo-scoped zero-token Spec-Driven Development control plane and live side-pane HUD for Gantry-SDD.",
-  "version": "1.0.0"
-}

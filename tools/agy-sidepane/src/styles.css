@@ -1227,3 +1227,194 @@ button:disabled {
   border-radius: 99px;
   background: var(--sdd-accent);
 }
+
+/* Global Multi-Repo Bar, Switcher, Onboarding & Cross-Repo Guard */
+.repo-bar {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--sdd-bg-subtle);
+  border-bottom: 1px solid var(--sdd-border);
+  flex-shrink: 0;
+}
+
+.repo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 5px;
+  background: var(--sdd-bg-card);
+  border: 1px solid var(--sdd-border);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--sdd-text-primary);
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.repo-pill:hover,
+.repo-pill.is-open {
+  background: var(--sdd-bg-hover);
+  border-color: var(--sdd-border-strong);
+}
+
+.repo-pill-name {
+  min-width: 0;
+  max-width: 165px;
+}
+
+.repo-row {
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--sdd-bg-card);
+  border: 1px solid var(--sdd-border);
+  text-align: left;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.repo-row:hover {
+  background: var(--sdd-bg-hover);
+  border-color: var(--sdd-border-strong);
+}
+
+.repo-manual-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sync-hint-banner {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--sdd-accent-soft);
+  border-bottom: 1px solid var(--sdd-accent-border);
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--sdd-text-primary);
+}
+
+.sync-hint-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.sync-hint-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sync-hint-close {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--sdd-text-muted);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.sync-hint-close:hover {
+  background: var(--sdd-bg-hover);
+  color: var(--sdd-text-primary);
+}
+
+.guard-banner {
+  margin: 10px 14px 0;
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: var(--sdd-warn-soft);
+  border: 1px solid var(--sdd-warn-border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.guard-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guard-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sdd-warn);
+}
+
+.guard-desc {
+  margin: 0;
+  font-size: 11px;
+  color: var(--sdd-text-secondary);
+  line-height: 1.45;
+}
+
+.guard-cmd {
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: var(--sdd-bg-primary);
+  border: 1px solid var(--sdd-border);
+  font-size: 11px;
+  color: var(--sdd-text-primary);
+}
+
+.guard-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.guard-btn-confirm {
+  background: var(--sdd-warn);
+  border-color: var(--sdd-warn);
+  color: #111827;
+  font-weight: 600;
+}
+
+html[data-theme="light"] .guard-btn-confirm {
+  color: #ffffff;
+}
+
+.guard-btn-confirm:hover:not(:disabled) {
+  filter: brightness(1.06);
+  background: var(--sdd-warn);
+  border-color: var(--sdd-warn);
+}
+
+.onboarding-cmd {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--sdd-bg-primary);
+  border: 1px solid var(--sdd-border);
+  font-size: 12px;
+  color: var(--sdd-accent);
+  user-select: all;
+}

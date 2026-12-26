@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
-const OUT_FILE = path.join(REPO_ROOT, ".agents/plugins/gantry-sdd/ui/panel.html");
+const OUT_FILE = path.join(REPO_ROOT, "plugins/gantry-sdd/ui/panel.html");
 const MAX_BYTES = 2 * 1024 * 1024; // Well below AGY 10 MiB MCP App cap
 
 function escapeInlineScript(code) {

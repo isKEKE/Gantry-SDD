@@ -1,0 +1,6 @@
+{
+  "name": "gantry-sdd",
+  "displayName": "Gantry SDD",
+  "description": "Global multi-repo Spec-Driven Development control plane and live side-pane HUD for Gantry-SDD.",
+  "version": "2.0.0"
+}

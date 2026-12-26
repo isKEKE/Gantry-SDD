@@ -6,14 +6,18 @@
 
 ## 1. One-Time Global Install
 
-Clone Gantry-SDD once and install the global `sdd-sync` shim into `~/.local/bin` (works on Windows PowerShell/CMD, WSL, macOS, and Linux):
+Clone Gantry-SDD once and install the global `sdd-sync` shim into `~/.local/bin` together with the global multi-repo AGY side-pane plugin into `~/.gemini/config/plugins/gantry-sdd/` (works on Windows PowerShell/CMD, WSL, macOS, and Linux):
 
 ```bash
 git clone https://github.com/isKEKE/Gantry-SDD.git
 python Gantry-SDD/.agents/scripts/sdd_sync.py --install-global
 ```
 
-Ensure `~/.local/bin` is on your `PATH`.
+Ensure `~/.local/bin` is on your `PATH`. To install or update only the global AGY side-pane plugin later from anywhere, run:
+
+```bash
+sdd-sync --install-agy-plugin
+```
 
 ---
 
@@ -22,13 +26,14 @@ Ensure `~/.local/bin` is on your `PATH`.
 Run inside any target repository root:
 
 ```bash
-sdd-sync                  # Sync latest main from upstream + run check_repository.py
-sdd-sync --dry-run        # Preview created/updated/pruned files without writing
-sdd-sync --ref v2.3.0     # Pin a specific tag, branch, or commit SHA
-sdd-sync --local          # Sync from a configured local Gantry-SDD checkout
-sdd-sync --force-agents   # Explicitly overwrite a customized AGENTS.md
-sdd-sync --self-update    # Also refresh ~/.local/bin/sdd-sync from upstream
-sdd-sync --version-info   # Print currently synced version manifest
+sdd-sync                       # Sync latest main, register repo in repos.json, prune legacy repo plugin, run check
+sdd-sync --dry-run             # Preview created/updated/pruned files without writing
+sdd-sync --ref v2.3.0          # Pin a specific tag, branch, or commit SHA
+sdd-sync --local               # Sync from a configured local Gantry-SDD checkout
+sdd-sync --force-agents        # Explicitly overwrite a customized AGENTS.md
+sdd-sync --self-update         # Also refresh ~/.local/bin/sdd-sync and any installed global AGY plugin
+sdd-sync --install-agy-plugin  # Install or update only ~/.gemini/config/plugins/gantry-sdd/
+sdd-sync --version-info        # Print currently synced version manifest
 ```
 
 ---
@@ -39,8 +44,10 @@ sdd-sync --version-info   # Print currently synced version manifest
 |---|---|
 | **Synced framework files** | `AGENTS.md`, `.agents/`, `.codex/` (excluding `.codex/.env`), `.pi/`, `.github/copilot-instructions.md` |
 | **Merged idempotently** | Missing SDD rules from `.gitignore` are appended under `# SDD Starter` without touching existing lines |
-| **Pruned automatically** | Obsolete files previously managed by `sdd-sync` or removed inside upstream `.agents/skills/sdd-*` directories |
-| **Always preserved** | `.memory/`, `.sdd/`, custom non-`sdd-*` skills under `.agents/skills/`, project `README.md`, `docs/`, `LICENSE`, `tests/` |
+| **Pruned automatically** | Obsolete files previously managed by `sdd-sync`, removed files inside upstream `.agents/skills/sdd-*`, and legacy workspace-scoped `.agents/plugins/gantry-sdd/` directories (migrated to the global AGY plugin) |
+| **Always preserved** | `.memory/`, `.sdd/`, custom non-`sdd-*` skills under `.agents/skills/`, third-party custom plugins under `.agents/plugins/`, project `README.md`, `docs/`, `LICENSE`, `tests/` |
+| **Multi-repo registry** | Registers each synced repository in `~/.config/sdd-sync/repos.json` (overridable via `$SDD_SYNC_REPOS_PATH`) so the global AGY side pane can switch projects in one click |
+| **Global AGY plugin** | Installed once into `~/.gemini/config/plugins/gantry-sdd/` (`$GANTRY_SDD_AGY_PLUGIN_DIR`) via `--install-global` or `--install-agy-plugin` and refreshed on `--self-update` if already installed; upstream `plugins/` and `tools/` never leak into downstream repos |
 | **Conflict-protected** | Customized `AGENTS.md` files (extra headings or local edits since last sync) are never overwritten unless `--force-agents` is passed |
 | **Version tracking** | Records synced commit, tag, source, and managed file list in `.agents/.sdd-version.json` |
 

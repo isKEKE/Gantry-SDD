@@ -123,7 +123,7 @@ Read the complete architectural rationale in [Design Philosophy](docs/philosophy
 
 ## Quick Start
 
-Install the global `sdd-sync` command once (requires only Python 3.10+ and Git, zero third-party packages):
+Install the global `sdd-sync` command and global multi-repo AGY side-pane plugin once (requires only Python 3.10+ and Git, zero third-party packages):
 
 ```bash
 git clone https://github.com/isKEKE/Gantry-SDD.git
@@ -160,7 +160,7 @@ Gantry-SDD separates portable repository rules and Python CLIs from thin host ad
 
 | Harness | Support | Integration |
 | :--- | :---: | :--- |
-| **Antigravity (AGY)** | Native Hooks + Skills + Side-Pane Plugin | `.agents/hooks.json` (`SessionStart`/`Stop` checks & trace) + `.agents/skills/` + repo-scoped MCP App side pane (`.agents/plugins/gantry-sdd/`, 0 downstream deps) |
+| **Antigravity (AGY)** | Native Hooks + Skills + Global Side-Pane Plugin | `.agents/hooks.json` (`SessionStart`/`Stop` checks & trace) + `.agents/skills/` + global singleton multi-repo MCP App side pane (`~/.gemini/config/plugins/gantry-sdd/`, installed via `sdd-sync --install-global` or `--install-agy-plugin`, 0 runtime deps) |
 | **Codex CLI** | Native Hooks + Skills | `.codex/hooks.json` + `.codex/config.toml` + `agents/openai.yaml` (`allow_implicit_invocation: false`) |
 | **Pi Coding Agent** | Native Extension + Skills | `.pi/extensions/sdd-checks.ts` (`agent_settled` checks & trace) + `/skill:sdd-*` |
 | **GitHub Copilot** | Repository Instructions | `.github/copilot-instructions.md` + portable Python CLIs |

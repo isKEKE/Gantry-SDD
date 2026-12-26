@@ -1,7 +1,7 @@
 # Shared Context
 
 ## Current Focus
-Deliver verified Iteration `001-agy-sidepane-plugin` (deterministic stage JSON/mechanical CLI + repo-scoped AGY MCP App side-pane plugin + `sdd-sync` & sanitized design baseline).
+None (Iteration `002-agy-global-multirepo-plugin` delivered; ready for next requirement or optional side-pane status polling optimization).
 
 ## Active Iteration
 None
@@ -10,6 +10,12 @@ None
 None
 
 ## Recent Activity
+2026-12-26 — delivery: Delivered `002-agy-global-multirepo-plugin` on branch `feat/sdd-002-agy-global-multirepo-plugin` (global multi-repo AGY side-pane plugin, active-workspace hooks, repo switcher/onboarding/cross-repo guard, `sdd-sync` global installer & legacy pruner, bilingual docs); `.sdd/002-agy-global-multirepo-plugin/delivery.md`.
+
+2026-12-26 — verify: Completed `$sdd-run 002 all` across Waves `P01`–`P03` (relocated AGY plugin to `plugins/gantry-sdd/` with active-workspace hook & stateless multi-repo MCP server, rebuilt offline side-pane UI with repo switcher/onboarding/cross-repo guard, upgraded `sdd-sync` global installer & legacy pruner, updated bilingual docs, passed `48/48` unit tests, headless Dark/Light QA, sanitization scan, and live AGY `GetAllPlugins` singleton check) with formal verification `Passed` (`Complete`); `.sdd/002-agy-global-multirepo-plugin/verify.md`.
+
+2026-12-26 — plan: Created Full Iteration Plan `002-agy-global-multirepo-plugin` (Waves `P01`–`P03`) on feature branch `feat/sdd-002-agy-global-multirepo-plugin` with all 3 key decisions confirmed (`CD-01`–`CD-03`) and rendered `plan-view.html`; `.sdd/002-agy-global-multirepo-plugin/plan-index.md`, `.sdd/002-agy-global-multirepo-plugin/plans/01..03-*.md`.
+
 2026-12-26 — delivery: Delivered `001-agy-sidepane-plugin` on branch `feat/sdd-001-agy-sidepane-plugin` (deliver agy-sidepane-plugin); .sdd/001-agy-sidepane-plugin/delivery.md.
 
 2026-12-26 — verify: Approved and completed `$sdd-run 001 all` (`P01`–`P03`) plus live-review polish (compact collapsible file tree, right-edge clipping fix, clickable 4-stage read-only review with Verify G1 checklist, and atomic `deliver-exec` ledger restaging/rollback fix) with formal verification `Passed` (`Complete`); `.sdd/001-agy-sidepane-plugin/verify.md`.
@@ -20,11 +26,5 @@ None
 
 2026-12-20 — direct: Replaced misaligned ASCII architecture boxes in `README.md` and `README.zh-CN.md` with GitHub-native Mermaid `flowchart LR` diagrams; .sdd/direct/2026-12-20-readme-mermaid-diagram.md
 
-2026-12-20 — direct: Prepared Gantry-SDD for public MIT open-source release on GitHub: removed tracked `.codex/.env`, decoupled `sdd_sync.py` defaults to GitHub with `$SDD_SYNC_SOURCE`/`$SDD_SYNC_FALLBACK_URL`/`$SDD_SYNC_LOCAL_PATH` and `~/.config/sdd-sync/config.json` overrides, added `LICENSE`, rewrote bilingual `README.md` / `README.zh-CN.md`, and created `docs/` (`philosophy.md`, `workflow.md`, `harnesses.md`, `sync-and-upgrade.md`); `LICENSE`, `README.md`, `README.zh-CN.md`, `docs/*`, `AGENTS.md`, `.gitignore`, `.agents/scripts/sdd_sync.py`, `tests/test_sdd_checks.py`.
-
-2026-12-20 — direct: Added unified deterministic stage CLI (`.agents/scripts/sdd_stage.py` for `plan-init`, `plan-render`, `verify-prep`, `verify-finalize`, `deliver-prep`), slimmed `verify.md` (machine-managed header/facts + mandatory anti-omission G1 checklist), replaced hand-authored `delivery.md` with 0-token auto-generated receipts, stripped redundant Implementation backfills and mid-run `.memory/` rewrites, and added repo-scoped Stage Completion Human Output Contract (preserving full depth during exploration/clarification); `.agents/scripts/sdd_stage.py`, `.agents/scripts/sdd_sync.py`, `.codex/hooks/check_iteration_delivery.py`, `.agents/skills/**`, `AGENTS.md`, `README.md`, `.github/copilot-instructions.md`, `tests/test_sdd_checks.py`.
-
-2026-12-17 — direct: Added one-command downstream SDD sync CLI (`.agents/scripts/sdd_sync.py`) with `--install-global` shims for Windows/WSL `~/.local/bin/sdd-sync`, custom `AGENTS.md` conflict protection, idempotent `.gitignore` merge, stale `sdd-*` file pruning, `.agents/.sdd-version.json` manifest, and upstream script auto-delegation; `.agents/scripts/sdd_sync.py`, `README.md`, `tests/test_sdd_checks.py`.
-
 ## Next Action
-None
+Refresh AGY MCP servers (or restart AGY) to switch to the installed global `gantry-sdd` plugin; optionally optimize `sdd_stage.py status` subprocess count and side-pane polling interval in a follow-up change.

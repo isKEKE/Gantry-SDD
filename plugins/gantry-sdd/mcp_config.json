@@ -5,8 +5,8 @@
       "args": [
         "-u",
         "${PLUGIN_ROOT}/server.py",
-        "--repo",
-        "${PLUGIN_ROOT}/../../.."
+        "--data-dir",
+        "${PLUGIN_DATA}"
       ]
     }
   }
